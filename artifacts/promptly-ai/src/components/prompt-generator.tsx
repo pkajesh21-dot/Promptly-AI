@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles, X, Copy, ChevronDown,
   Image as ImageIcon, Video, Clock, Plus, Send, Mic, Upload, RotateCcw, Settings,
@@ -388,7 +389,15 @@ export function PromptGenerator() {
       .magic-eye-icon-scan { animation: eyeIconScan 0.8s ease-in-out infinite; }
       .magic-eye-btn:hover .magic-eye-aura-idle { animation: eyeAuraScan 1.4s ease-in-out infinite; }
     `}</style>
-    <div className="w-full max-w-4xl mx-auto p-4 md:p-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <AnimatePresence mode="wait">
+    <motion.div
+      key={authLoading ? "loading" : (user ? `user-${user.uid}` : "guest")}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+      className="w-full max-w-4xl mx-auto p-4 md:p-8 space-y-8"
+    >
 
       {/* Header */}
       <header className="relative flex flex-col items-center justify-center text-center space-y-3">
@@ -431,6 +440,7 @@ export function PromptGenerator() {
         user={user}
         onLogout={async () => { setSettingsOpen(false); await signOutUser(); }}
         onDeleteAccount={async () => { setSettingsOpen(false); await deleteCurrentUser(); }}
+        onSignIn={() => { setSettingsOpen(false); setTimeout(() => setSignInModalOpen(true), 200); }}
       />
 
       {/* Master Control Panel */}
@@ -1162,7 +1172,8 @@ export function PromptGenerator() {
           Sign in to save your prompt history
         </button>
       )}
-    </div>
+    </motion.div>
+    </AnimatePresence>
 
     {/* Feedback modal */}
     <FeedbackModal
