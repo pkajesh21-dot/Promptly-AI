@@ -122,6 +122,10 @@ export function PromptGenerator() {
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [turboMode, setTurboMode] = useState(false);
   const [promptLength, setPromptLength] = useState<"short" | "detailed">("detailed");
+
+  // Groq is active (text-only) when Turbo is on and no images are uploaded.
+  // Magic Eye image-analysis is Gemini-exclusive; derive this once to gate the button.
+  const isGroqActive = turboMode && uploadedImages.length === 0;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -647,41 +651,64 @@ export function PromptGenerator() {
 
                 {/* Mic + Send buttons bottom-right */}
                 <div className="absolute bottom-3 right-3 z-20 flex items-center gap-2">
-                  {/* ✦ Magic Eye */}
-                  <button
-                    onClick={() => {
-                      setIsMagicSpinning(true);
-                      generatePrompt();
-                    }}
-                    disabled={isGenerating || cooldown > 0 || quotaModalOpen}
-                    className="magic-eye-btn relative flex items-center justify-center p-1.5 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"
-                    title="Magic Eye — generate a detailed AI prompt from your image or idea"
-                    data-testid="magic-enhance-btn"
-                  >
-                    {/* Neon aura ring */}
-                    <span
-                      className={isMagicSpinning ? "magic-eye-aura-scan" : "magic-eye-aura-idle"}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        borderRadius: 8,
-                        pointerEvents: "none",
+                  {/* ✦ Magic Eye — Gemini-exclusive */}
+                  <div className="relative group/magic-eye">
+                    <button
+                      onClick={() => {
+                        setIsMagicSpinning(true);
+                        generatePrompt();
                       }}
-                    />
-                    {/* Eye icon */}
-                    <img
-                      src="/magic-eye.png"
-                      alt="Magic Eye"
-                      className={isMagicSpinning ? "magic-eye-icon-scan" : "magic-eye-icon-idle"}
-                      style={{
-                        width: 18,
-                        height: 18,
-                        objectFit: "contain",
-                        position: "relative",
-                        zIndex: 1,
-                      }}
-                    />
-                  </button>
+                      disabled={isGenerating || cooldown > 0 || quotaModalOpen || isGroqActive}
+                      className={cn(
+                        "magic-eye-btn relative flex items-center justify-center p-1.5 rounded-lg transition-opacity duration-200",
+                        isGroqActive
+                          ? "opacity-25 cursor-not-allowed"
+                          : "disabled:opacity-40 disabled:cursor-not-allowed"
+                      )}
+                      title={
+                        isGroqActive
+                          ? "Image analysis is only available with Gemini models"
+                          : "Magic Eye — generate a detailed AI prompt from your image or idea"
+                      }
+                      data-testid="magic-enhance-btn"
+                    >
+                      {/* Neon aura ring */}
+                      <span
+                        className={isGroqActive ? "" : isMagicSpinning ? "magic-eye-aura-scan" : "magic-eye-aura-idle"}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          borderRadius: 8,
+                          pointerEvents: "none",
+                        }}
+                      />
+                      {/* Eye icon */}
+                      <img
+                        src="/magic-eye.png"
+                        alt="Magic Eye"
+                        className={isGroqActive ? "" : isMagicSpinning ? "magic-eye-icon-scan" : "magic-eye-icon-idle"}
+                        style={{
+                          width: 18,
+                          height: 18,
+                          objectFit: "contain",
+                          position: "relative",
+                          zIndex: 1,
+                        }}
+                      />
+                    </button>
+
+                    {/* Tooltip on hover when Groq is active */}
+                    {isGroqActive && (
+                      <div
+                        className="pointer-events-none absolute bottom-full right-0 mb-2 w-44 rounded-lg border border-orange-500/25 bg-[#0d1222]/95 px-2.5 py-1.5 opacity-0 group-hover/magic-eye:opacity-100 transition-opacity duration-150 shadow-lg"
+                        style={{ zIndex: 50 }}
+                      >
+                        <p className="text-[10px] leading-snug text-orange-300/90 text-center">
+                          Requires Gemini — turn off Turbo to use Magic Eye
+                        </p>
+                      </div>
+                    )}
+                  </div>
                   <button
                     onClick={toggleMic}
                     className={cn(

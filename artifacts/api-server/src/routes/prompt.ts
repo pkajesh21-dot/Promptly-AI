@@ -352,7 +352,7 @@ router.post("/generate-prompt", async (req, res) => {
   if (turboMode && !hasImages) {
     rawModel = "groq:llama-3.1-8b-instant";
   } else if (turboMode && hasImages) {
-    rawModel = "gemini-2.0-flash"; // Groq is text-only; use a stable vision-capable Gemini model
+    rawModel = "gemini-1.5-flash"; // Groq is text-only; use a stable vision-capable Gemini model
   } else {
     rawModel = config.model ?? "gemini-2.5-flash";
   }
@@ -391,7 +391,7 @@ Generate now:`;
   // Magic Eye with images ALWAYS uses a vision-capable Gemini model, regardless
   // of which main model (Groq / Turbo) is active — Groq is text-only and cannot
   // analyse images. After the scan the user keeps their original model choice.
-  const VISION_MODEL = "gemini-2.0-flash";
+  const VISION_MODEL = "gemini-1.5-flash";
 
   if (mode === "suggest") {
     const suggestPrompt = hasText
