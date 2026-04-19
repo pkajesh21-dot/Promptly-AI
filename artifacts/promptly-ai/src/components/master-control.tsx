@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { motion } from "framer-motion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
-  Key, Cpu, Zap, Save, RefreshCw, Eye, EyeOff, CheckCircle2, AlertCircle
+  Key, Cpu, Zap, Save, RefreshCw, Eye, EyeOff, CheckCircle2, AlertCircle, ChevronLeft
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -33,11 +34,12 @@ const MAX_GROQ_KEYS = 5;
 interface MasterControlProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onBack?: () => void;
 }
 
 interface KeySlot { index: number; masked: string; hasValue: boolean }
 
-export function MasterControlPanel({ open, onOpenChange }: MasterControlProps) {
+export function MasterControlPanel({ open, onOpenChange, onBack }: MasterControlProps) {
   const { toast } = useToast();
 
   const [keys, setKeys] = useState<string[]>(Array(MAX_KEYS).fill(""));
@@ -184,12 +186,35 @@ export function MasterControlPanel({ open, onOpenChange }: MasterControlProps) {
     intensity < 50 ? "Balanced" :
     intensity < 75 ? "Creative" : "Maximum";
 
+  const handleClose = () => {
+    if (onBack) {
+      onBack();
+    } else {
+      onOpenChange(false);
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); }}>
       <DialogContent className="max-w-lg w-full bg-[#06080f] border border-[#00c8ff]/30 text-white overflow-y-auto max-h-[90vh] p-0">
         {/* Header */}
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-[#0d2040]">
-          <DialogTitle className="flex items-center gap-2">
+        <DialogHeader className="px-4 pt-5 pb-4 border-b border-[#0d2040]">
+          {/* Back button row */}
+          <div className="flex items-center gap-2 mb-3">
+            <motion.button
+              onClick={handleClose}
+              whileHover={{ x: -2 }}
+              whileTap={{ scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/8 active:bg-white/12 transition-colors duration-150"
+              aria-label="Back to Settings"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Settings
+            </motion.button>
+          </div>
+
+          <DialogTitle className="flex items-center gap-2 px-2">
             <span
               className="text-transparent bg-clip-text text-xl font-black tracking-widest uppercase"
               style={{ backgroundImage: "linear-gradient(90deg,#00c8ff,#3b82f6,#a855f7)" }}
@@ -200,7 +225,7 @@ export function MasterControlPanel({ open, onOpenChange }: MasterControlProps) {
               ADMIN
             </Badge>
           </DialogTitle>
-          <p className="text-xs text-slate-500 mt-0.5">Promptly AI Systems — Restricted Access</p>
+          <p className="text-xs text-slate-500 mt-0.5 px-2">Promptly AI Systems — Restricted Access</p>
         </DialogHeader>
 
         <div className="px-6 py-5 space-y-6">

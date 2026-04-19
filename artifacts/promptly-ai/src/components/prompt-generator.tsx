@@ -447,6 +447,10 @@ export function PromptGenerator() {
       <MasterControlPanel
         open={masterControlOpen}
         onOpenChange={setMasterControlOpen}
+        onBack={() => {
+          setMasterControlOpen(false);
+          setTimeout(() => setSettingsOpen(true), 260);
+        }}
       />
 
       {/* Google Sign-In Modal */}
