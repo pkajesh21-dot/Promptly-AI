@@ -438,7 +438,26 @@ Generate now:`;
   // ── generate mode ─────────────────────────────────────────────────────────
   // Build length-aware system instruction
   const lengthOverride = promptLength === "short"
-    ? "\n\n═══════════════════════════════════════\nLENGTH OVERRIDE — MANDATORY\n═══════════════════════════════════════\nGenerate a SHORT prompt only: 25–40 words maximum. One or two tightly crafted sentences. Dense, specific, and punchy. Include the most essential visual and mood details only — no long lists, no quality tags. Maximum impact, minimum words."
+    ? `
+
+═══════════════════════════════════════
+SHORT MODE — LENGTH & QUALITY RULES — MANDATORY
+═══════════════════════════════════════
+Output a SHORT prompt: 50–80 words maximum. One tight, flowing paragraph — no bullet points, no preamble, no labels.
+
+DO NOT sacrifice professional quality for brevity. Compress, do not dilute.
+Every word must carry maximum visual information. Eliminate connective filler ("and then", "which features", "showcasing") — use precise nouns and adjectives only.
+
+MANDATORY inclusions even in short mode — weave them in naturally:
+• Subject: one hyper-specific noun phrase (not "a man" — "a weathered Icelandic fisherman, 60s")
+• Lighting: named type in ≤5 words ("cold blue-hour diffusion", "split neon Rembrandt", "golden volumetric haze")
+• Camera + lens (photo): camera body + focal length + aperture in ≤8 words ("Sony A7RV, 85mm f/1.4, shallow depth of field")
+  OR shot design + movement (video): ≤8 words ("slow orbital crane, 2.39:1, 24fps cinematic")
+• Color grade: dominant tone in ≤5 words ("desaturated teal-shadow, amber skin tones")
+• 1 style anchor: photographer / director / art movement in ≤4 words ("Gregory Crewdson melancholy", "Villeneuve wide stillness")
+• Close with 2–3 compact quality tags ("8K, award-winning photography" or "IMAX quality, color graded")
+
+The result must be indistinguishable in professional quality from a long prompt — just more compressed.`
     : ""; // "detailed" is the default behaviour already baked into SYSTEM_INSTRUCTION
   const activeSystemInstruction = SYSTEM_INSTRUCTION + lengthOverride;
 
