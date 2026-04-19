@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
-  Key, Cpu, Zap, Save, RefreshCw, Eye, EyeOff, CheckCircle2, AlertCircle, ChevronLeft
+  Key, Cpu, Zap, Save, RefreshCw, Eye, EyeOff, CheckCircle2, AlertCircle, ChevronLeft,
+  Users, Activity
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,28 @@ export function MasterControlPanel({ open, onOpenChange, onBack }: MasterControl
   const [saving, setSaving] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
 
+  // ── Analytics state ──────────────────────────────────────────────────────────
+  interface AnalyticsData { totalUsers: number; dailyActiveUsers: number; asOf: string }
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState(false);
+
+  const fetchAnalytics = useCallback(async () => {
+    setAnalyticsLoading(true);
+    setAnalyticsError(false);
+    try {
+      const headers = await getAdminHeaders();
+      const res = await fetch("/api/admin/analytics", { headers });
+      if (!res.ok) throw new Error("Failed");
+      const data = await res.json() as AnalyticsData;
+      setAnalytics(data);
+    } catch {
+      setAnalyticsError(true);
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, []);
+
   const fetchKeys = useCallback(async () => {
     try {
       const headers = await getAdminHeaders();
@@ -96,8 +119,9 @@ export function MasterControlPanel({ open, onOpenChange, onBack }: MasterControl
       fetchKeys();
       fetchGroqKeys();
       fetchConfig();
+      fetchAnalytics();
     }
-  }, [open, fetchKeys, fetchGroqKeys, fetchConfig]);
+  }, [open, fetchKeys, fetchGroqKeys, fetchConfig, fetchAnalytics]);
 
   const handleSaveKeys = async () => {
     setSaving(true);
@@ -438,6 +462,87 @@ export function MasterControlPanel({ open, onOpenChange, onBack }: MasterControl
             {savingGroq ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
             Save Groq Key Pool
           </Button>
+
+          {/* ── User Analytics ─────────────────────────────────────────────── */}
+          <Separator className="bg-[#0d2040]" />
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <SectionLabel icon={<Users className="w-3.5 h-3.5" />} label="User Analytics" />
+              <button
+                onClick={fetchAnalytics}
+                disabled={analyticsLoading}
+                className="flex items-center gap-1 text-[10px] text-slate-500 hover:text-cyan-400 transition-colors disabled:opacity-40"
+              >
+                <RefreshCw className={cn("w-3 h-3", analyticsLoading && "animate-spin")} />
+                Refresh
+              </button>
+            </div>
+
+            {analyticsError ? (
+              <div className="rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-center">
+                <p className="text-xs text-red-400">Could not load analytics.</p>
+                <button onClick={fetchAnalytics} className="text-[10px] text-red-400/70 hover:text-red-400 mt-1 underline">
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {/* Total Users */}
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="rounded-xl border border-[#1a3a5a] bg-gradient-to-br from-[#0d1e38] to-[#060e1a] px-4 py-3.5 flex flex-col gap-1.5"
+                >
+                  <div className="flex items-center gap-1.5 text-cyan-400">
+                    <Users className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Users</span>
+                  </div>
+                  {analyticsLoading ? (
+                    <div className="h-7 w-16 rounded-md bg-white/5 animate-pulse" />
+                  ) : (
+                    <span
+                      className="text-2xl font-black tabular-nums text-transparent bg-clip-text"
+                      style={{ backgroundImage: "linear-gradient(135deg,#00c8ff,#3b82f6)" }}
+                    >
+                      {analytics?.totalUsers ?? "–"}
+                    </span>
+                  )}
+                  <p className="text-[9px] text-slate-600 leading-tight">Registered accounts</p>
+                </motion.div>
+
+                {/* Daily Active Users */}
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.06 }}
+                  className="rounded-xl border border-[#2a1a4a] bg-gradient-to-br from-[#150d2a] to-[#060e1a] px-4 py-3.5 flex flex-col gap-1.5"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <Activity className="w-3.5 h-3.5 text-purple-400" />
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Active Today</span>
+                  </div>
+                  {analyticsLoading ? (
+                    <div className="h-7 w-12 rounded-md bg-white/5 animate-pulse" />
+                  ) : (
+                    <span
+                      className="text-2xl font-black tabular-nums text-transparent bg-clip-text"
+                      style={{ backgroundImage: "linear-gradient(135deg,#a855f7,#6366f1)" }}
+                    >
+                      {analytics?.dailyActiveUsers ?? "–"}
+                    </span>
+                  )}
+                  <p className="text-[9px] text-slate-600 leading-tight">Daily active users</p>
+                </motion.div>
+              </div>
+            )}
+
+            {analytics && !analyticsError && (
+              <p className="text-[9px] text-slate-700 mt-2 text-right">
+                Updated {new Date(analytics.asOf).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </p>
+            )}
+          </div>
 
         </div>
       </DialogContent>

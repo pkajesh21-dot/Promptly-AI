@@ -9,6 +9,18 @@ export interface AuthState {
   isAdmin: boolean;
 }
 
+async function pingUserActivity(user: User): Promise<void> {
+  try {
+    await fetch("/api/user/ping", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ uid: user.uid, email: user.email ?? "" }),
+    });
+  } catch {
+    // non-fatal — analytics ping should never break the app
+  }
+}
+
 export function useAuth(): AuthState {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -17,6 +29,9 @@ export function useAuth(): AuthState {
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setLoading(false);
+      if (u) {
+        pingUserActivity(u);
+      }
     });
     return unsubscribe;
   }, []);
