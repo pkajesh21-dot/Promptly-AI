@@ -25,10 +25,30 @@ import { GoogleSignInModal } from "./google-sign-in-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { signOutUser, deleteCurrentUser } from "@/lib/firebase";
 
-const PHOTO_STYLES = ["Cinematic", "Realistic", "Abstract", "Anime", "Polaroid", "35mm", "Macro", "Digital Art"];
-const PHOTO_MOODS = ["Dramatic", "Peaceful", "Energetic", "Mysterious", "Nostalgic", "Cyberpunk", "Ethereal"];
-const VIDEO_STYLES = ["Drone Shot", "Tracking Shot", "Slow Motion", "Time-lapse", "Handheld", "CGI", "Stop Motion"];
-const VIDEO_MOODS = ["Action-packed", "Suspenseful", "Romantic", "Epic", "Documentary", "Vlog", "Surreal"];
+const PHOTO_STYLES = [
+  "Cinematic", "Realistic", "Abstract", "Anime", "Polaroid", "35mm", "Macro", "Digital Art",
+  "Ghibli Dream", "Pixar 3D", "Anime Classic", "Shinkai Sky", "Chibi Cute", "Realistic Pro",
+  "Cinematic Film", "Cyberpunk Neon", "Dark Fantasy", "Watercolor", "Pixel Art",
+  "Minimal Clean", "Vintage Retro", "Glitch Tech", "Unreal Engine 5", "Surrealism",
+];
+const PHOTO_MOODS = [
+  "Dramatic", "Peaceful", "Energetic", "Mysterious", "Nostalgic", "Cyberpunk", "Ethereal",
+  "Romantic Love", "Nostalgic Memory", "Dreamy Ethereal", "Horror Fear", "Epic Heroic",
+  "Sad Melancholy", "Futuristic Tech", "Magical Fantasy", "Melancholic", "Cyber-Glow",
+  "Golden Hour", "Dark Academia", "Tropical", "Cinematic Lighting",
+];
+const VIDEO_STYLES = [
+  "Drone Shot", "Tracking Shot", "Slow Motion", "Time-lapse", "Handheld", "CGI", "Stop Motion",
+  "Ghibli Dream", "Pixar 3D", "Anime Classic", "Shinkai Sky", "Chibi Cute", "Realistic Pro",
+  "Cinematic Film", "Cyberpunk Neon", "Dark Fantasy", "Watercolor", "Pixel Art",
+  "Minimal Clean", "Vintage Retro", "Glitch Tech", "Unreal Engine 5", "Surrealism",
+];
+const VIDEO_MOODS = [
+  "Action-packed", "Suspenseful", "Romantic", "Epic", "Documentary", "Vlog", "Surreal",
+  "Romantic Love", "Nostalgic Memory", "Dreamy Ethereal", "Horror Fear", "Epic Heroic",
+  "Sad Melancholy", "Futuristic Tech", "Magical Fantasy", "Melancholic", "Cyber-Glow",
+  "Golden Hour", "Dark Academia", "Tropical", "Cinematic Lighting",
+];
 
 const SIZE_OPTIONS = ["Portrait", "Landscape", "Square"] as const;
 type SizeOption = typeof SIZE_OPTIONS[number];
@@ -869,14 +889,14 @@ export function PromptGenerator() {
                         </div>
                       </div>
                       <div>
-                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">Style</h3>
-                        <div className="flex flex-wrap gap-2">
+                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-3">Style</h3>
+                        <div className="flex flex-wrap gap-2.5">
                           {styles.map(style => (
                             <Badge
                               key={style}
                               variant={selectedStyles.includes(style) ? "default" : "outline"}
                               className={cn(
-                                "cursor-pointer hover:bg-primary/80 transition-all text-xs py-1 px-3 border-border/50",
+                                "cursor-pointer hover:bg-primary/80 transition-all text-xs py-1.5 px-3 border-border/50 rounded-full",
                                 selectedStyles.includes(style) && "shadow-[0_0_10px_rgba(59,130,246,0.3)] bg-primary text-primary-foreground border-primary"
                               )}
                               onClick={() => handleStyleToggle(style)}
@@ -888,14 +908,14 @@ export function PromptGenerator() {
                         </div>
                       </div>
                       <div>
-                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">Mood</h3>
-                        <div className="flex flex-wrap gap-2">
+                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-3">Mood</h3>
+                        <div className="flex flex-wrap gap-2.5">
                           {moods.map(mood => (
                             <Badge
                               key={mood}
                               variant={selectedMoods.includes(mood) ? "default" : "outline"}
                               className={cn(
-                                "cursor-pointer hover:bg-primary/80 transition-all text-xs py-1 px-3 border-border/50",
+                                "cursor-pointer hover:bg-primary/80 transition-all text-xs py-1.5 px-3 border-border/50 rounded-full",
                                 selectedMoods.includes(mood) && "shadow-[0_0_10px_rgba(59,130,246,0.3)] bg-primary text-primary-foreground border-primary"
                               )}
                               onClick={() => handleMoodToggle(mood)}
