@@ -1,4 +1,5 @@
 import { PromptGenerator } from "@/components/prompt-generator";
+import { DaisyAssistant } from "@/components/daisy-assistant";
 
 export default function Home() {
   return (
@@ -13,6 +14,9 @@ export default function Home() {
       <main className="flex-1 relative z-10 py-12 md:py-24 px-4 flex flex-col items-center justify-start">
         <PromptGenerator />
       </main>
+
+      {/* Daisy AI Assistant — floats globally over the app */}
+      <DaisyAssistant />
     </div>
   );
 }
