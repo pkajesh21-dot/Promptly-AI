@@ -491,6 +491,15 @@ ${isVideo
       );
     }
 
+    // Hard programmatic word-count enforcement — last line of defence if the AI ignores the instruction
+    if (promptLength === "short") {
+      const words = promptText.trim().split(/\s+/);
+      if (words.length > 15) promptText = words.slice(0, 15).join(" ");
+    } else if (promptLength === "balanced") {
+      const words = promptText.trim().split(/\s+/);
+      if (words.length > 40) promptText = words.slice(0, 40).join(" ");
+    }
+
     const result = GeneratePromptResponse.parse({ prompt: promptText });
     res.set("X-Quota-Remaining", String(quota.remaining));
     res.json(result);

@@ -505,6 +505,7 @@ export function PromptGenerator() {
             setSelectedStyles([]);
             setSelectedMoods([]);
             setSelectedSize(null);
+            setPromptLength("balanced");
             setStyleQuery("");
             setMoodQuery("");
           }}
@@ -917,7 +918,7 @@ export function PromptGenerator() {
                             </button>
                           )}
                         </div>
-                        <div className="flex flex-wrap gap-2.5">
+                        <div className="flex flex-wrap gap-2.5 min-h-[2rem] content-start">
                           {styles
                             .filter(s => s.toLowerCase().includes(styleQuery.toLowerCase()))
                             .map(style => (
@@ -935,7 +936,7 @@ export function PromptGenerator() {
                               </Badge>
                             ))}
                           {styles.filter(s => s.toLowerCase().includes(styleQuery.toLowerCase())).length === 0 && (
-                            <p className="text-xs text-muted-foreground/50 italic">No styles match "{styleQuery}"</p>
+                            <p className="text-xs text-muted-foreground/50 italic">No styles match &quot;{styleQuery}&quot;</p>
                           )}
                         </div>
                       </div>
@@ -964,7 +965,7 @@ export function PromptGenerator() {
                             </button>
                           )}
                         </div>
-                        <div className="flex flex-wrap gap-2.5">
+                        <div className="flex flex-wrap gap-2.5 min-h-[2rem] content-start">
                           {moods
                             .filter(m => m.toLowerCase().includes(moodQuery.toLowerCase()))
                             .map(mood => (
@@ -982,7 +983,7 @@ export function PromptGenerator() {
                               </Badge>
                             ))}
                           {moods.filter(m => m.toLowerCase().includes(moodQuery.toLowerCase())).length === 0 && (
-                            <p className="text-xs text-muted-foreground/50 italic">No moods match "{moodQuery}"</p>
+                            <p className="text-xs text-muted-foreground/50 italic">No moods match &quot;{moodQuery}&quot;</p>
                           )}
                         </div>
                       </div>
