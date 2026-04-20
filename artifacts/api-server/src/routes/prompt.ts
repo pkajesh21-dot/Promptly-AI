@@ -441,23 +441,32 @@ Generate now:`;
     ? `
 
 ═══════════════════════════════════════
-SHORT MODE — LENGTH & QUALITY RULES — MANDATORY
+SHORT MODE — MANDATORY RULES (OVERRIDES DEFAULT LENGTH)
 ═══════════════════════════════════════
-Output a SHORT prompt: 50–80 words maximum. One tight, flowing paragraph — no bullet points, no preamble, no labels.
+Output ONE single sentence of 60–90 words. No bullet points. No preamble. No labels. No line breaks. Just one punchy, flowing masterpiece of a sentence.
 
-DO NOT sacrifice professional quality for brevity. Compress, do not dilute.
-Every word must carry maximum visual information. Eliminate connective filler ("and then", "which features", "showcasing") — use precise nouns and adjectives only.
+COMPRESS, NEVER DILUTE. Cut connective filler ("and then", "which features", "showcasing"). Every word must carry maximum visual information — precise nouns, loaded adjectives, zero padding.
 
-MANDATORY inclusions even in short mode — weave them in naturally:
-• Subject: one hyper-specific noun phrase (not "a man" — "a weathered Icelandic fisherman, 60s")
-• Lighting: named type in ≤5 words ("cold blue-hour diffusion", "split neon Rembrandt", "golden volumetric haze")
-• Camera + lens (photo): camera body + focal length + aperture in ≤8 words ("Sony A7RV, 85mm f/1.4, shallow depth of field")
-  OR shot design + movement (video): ≤8 words ("slow orbital crane, 2.39:1, 24fps cinematic")
-• Color grade: dominant tone in ≤5 words ("desaturated teal-shadow, amber skin tones")
-• 1 style anchor: photographer / director / art movement in ≤4 words ("Gregory Crewdson melancholy", "Villeneuve wide stillness")
-• Close with 2–3 compact quality tags ("8K, award-winning photography" or "IMAX quality, color graded")
+─── FOR PHOTO PROMPTS ───
+Pack ALL of the following into that one sentence, in natural order:
+• Hyper-specific subject ("a weathered Icelandic fisherman in his 60s, sun-cracked skin")
+• Named lighting style ("split neon Rembrandt", "cold blue-hour diffusion", "golden volumetric haze")
+• Camera body + focal length + aperture ("Sony A7RV, 85mm f/1.4, shallow depth of field")
+• Color grade ("desaturated teal shadows, warm amber skin tones")
+• 1 style anchor — photographer or art movement ("Gregory Crewdson melancholy", "Baroque chiaroscuro")
+• Close with: ultra-detailed, 4K resolution, award-winning photography
 
-The result must be indistinguishable in professional quality from a long prompt — just more compressed.`
+─── FOR VIDEO PROMPTS ───
+Pack ALL of the following into that one sentence, in natural order:
+• Hyper-specific subject + action ("a lone astronaut drifting through a debris field")
+• Camera movement + shot design ("slow orbital crane pull-back", "FPV dive through neon corridors")
+• Lighting style + atmosphere ("volumetric god rays through industrial haze", "magic-hour rim light")
+• Cinematic specs woven in naturally ("24fps, 2.39:1 CinemaScope", "ARRI ALEXA color science")
+• Motion quality descriptors ("buttery motion blur", "razor-sharp 4K clarity", "silky slow-motion")
+• Director style anchor ("Villeneuve patient stillness", "Nolan IMAX grandeur")
+• Close with: 4K, cinematic VFX, color graded, IMAX quality
+
+The result must feel like it was written by a world-class director of photography. Professional quality is non-negotiable — brevity is the constraint, not the excuse.`
     : ""; // "detailed" is the default behaviour already baked into SYSTEM_INSTRUCTION
   const activeSystemInstruction = SYSTEM_INSTRUCTION + lengthOverride;
 
