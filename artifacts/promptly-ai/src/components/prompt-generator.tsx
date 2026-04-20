@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Sparkles, X, Copy, ChevronDown,
+  Sparkles, X, Copy, ChevronDown, Search,
   Image as ImageIcon, Video, Clock, Plus, Send, Mic, Upload, RotateCcw, Settings,
   Lock, Trash2, ChevronUp, LogIn, ThumbsUp, ThumbsDown, Zap
 } from "lucide-react";
@@ -118,6 +118,8 @@ export function PromptGenerator() {
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [selectedSize, setSelectedSize] = useState<SizeOption | null>(null);
+  const [styleQuery, setStyleQuery] = useState("");
+  const [moodQuery, setMoodQuery] = useState("");
   const [negativePrompt, setNegativePrompt] = useState("");
   const [negativePromptFocused, setNegativePromptFocused] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -503,6 +505,8 @@ export function PromptGenerator() {
             setSelectedStyles([]);
             setSelectedMoods([]);
             setSelectedSize(null);
+            setStyleQuery("");
+            setMoodQuery("");
           }}
           className="w-full"
         >
@@ -889,41 +893,97 @@ export function PromptGenerator() {
                         </div>
                       </div>
                       <div>
-                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-3">Style</h3>
-                        <div className="flex flex-wrap gap-2.5">
-                          {styles.map(style => (
-                            <Badge
-                              key={style}
-                              variant={selectedStyles.includes(style) ? "default" : "outline"}
-                              className={cn(
-                                "cursor-pointer hover:bg-primary/80 transition-all text-xs py-1.5 px-3 border-border/50 rounded-full",
-                                selectedStyles.includes(style) && "shadow-[0_0_10px_rgba(59,130,246,0.3)] bg-primary text-primary-foreground border-primary"
-                              )}
-                              onClick={() => handleStyleToggle(style)}
-                              data-testid={`style-badge-${style}`}
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Style</h3>
+                          {selectedStyles.length > 0 && (
+                            <span className="text-[10px] text-primary/70 font-medium">{selectedStyles.length} selected</span>
+                          )}
+                        </div>
+                        <div className="relative mb-2.5">
+                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/50 pointer-events-none" />
+                          <input
+                            type="text"
+                            placeholder="Search styles…"
+                            value={styleQuery}
+                            onChange={e => setStyleQuery(e.target.value)}
+                            className="w-full bg-white/5 border border-border/40 rounded-lg pl-7 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
+                          />
+                          {styleQuery && (
+                            <button
+                              onClick={() => setStyleQuery("")}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
                             >
-                              {style}
-                            </Badge>
-                          ))}
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2.5">
+                          {styles
+                            .filter(s => s.toLowerCase().includes(styleQuery.toLowerCase()))
+                            .map(style => (
+                              <Badge
+                                key={style}
+                                variant={selectedStyles.includes(style) ? "default" : "outline"}
+                                className={cn(
+                                  "cursor-pointer hover:bg-primary/80 transition-all text-xs py-1.5 px-3 border-border/50 rounded-full",
+                                  selectedStyles.includes(style) && "shadow-[0_0_10px_rgba(59,130,246,0.3)] bg-primary text-primary-foreground border-primary"
+                                )}
+                                onClick={() => handleStyleToggle(style)}
+                                data-testid={`style-badge-${style}`}
+                              >
+                                {style}
+                              </Badge>
+                            ))}
+                          {styles.filter(s => s.toLowerCase().includes(styleQuery.toLowerCase())).length === 0 && (
+                            <p className="text-xs text-muted-foreground/50 italic">No styles match "{styleQuery}"</p>
+                          )}
                         </div>
                       </div>
                       <div>
-                        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-3">Mood</h3>
-                        <div className="flex flex-wrap gap-2.5">
-                          {moods.map(mood => (
-                            <Badge
-                              key={mood}
-                              variant={selectedMoods.includes(mood) ? "default" : "outline"}
-                              className={cn(
-                                "cursor-pointer hover:bg-primary/80 transition-all text-xs py-1.5 px-3 border-border/50 rounded-full",
-                                selectedMoods.includes(mood) && "shadow-[0_0_10px_rgba(59,130,246,0.3)] bg-primary text-primary-foreground border-primary"
-                              )}
-                              onClick={() => handleMoodToggle(mood)}
-                              data-testid={`mood-badge-${mood}`}
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Mood</h3>
+                          {selectedMoods.length > 0 && (
+                            <span className="text-[10px] text-primary/70 font-medium">{selectedMoods.length} selected</span>
+                          )}
+                        </div>
+                        <div className="relative mb-2.5">
+                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/50 pointer-events-none" />
+                          <input
+                            type="text"
+                            placeholder="Search moods…"
+                            value={moodQuery}
+                            onChange={e => setMoodQuery(e.target.value)}
+                            className="w-full bg-white/5 border border-border/40 rounded-lg pl-7 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all"
+                          />
+                          {moodQuery && (
+                            <button
+                              onClick={() => setMoodQuery("")}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
                             >
-                              {mood}
-                            </Badge>
-                          ))}
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2.5">
+                          {moods
+                            .filter(m => m.toLowerCase().includes(moodQuery.toLowerCase()))
+                            .map(mood => (
+                              <Badge
+                                key={mood}
+                                variant={selectedMoods.includes(mood) ? "default" : "outline"}
+                                className={cn(
+                                  "cursor-pointer hover:bg-primary/80 transition-all text-xs py-1.5 px-3 border-border/50 rounded-full",
+                                  selectedMoods.includes(mood) && "shadow-[0_0_10px_rgba(59,130,246,0.3)] bg-primary text-primary-foreground border-primary"
+                                )}
+                                onClick={() => handleMoodToggle(mood)}
+                                data-testid={`mood-badge-${mood}`}
+                              >
+                                {mood}
+                              </Badge>
+                            ))}
+                          {moods.filter(m => m.toLowerCase().includes(moodQuery.toLowerCase())).length === 0 && (
+                            <p className="text-xs text-muted-foreground/50 italic">No moods match "{moodQuery}"</p>
+                          )}
                         </div>
                       </div>
                     </div>
