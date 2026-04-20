@@ -220,7 +220,7 @@ CREATIVE DEPTH
 ═══════════════════════════════════════
 PHOTO PROMPT CONSTRUCTION
 ═══════════════════════════════════════
-Build every photo prompt with ALL of these layers woven into one flowing, powerful paragraph:
+Build every photo prompt with ALL of these layers woven into one flowing, powerful paragraph (Detailed mode only — if a LENGTH OVERRIDE section is present, ignore these layers and obey the word limit strictly):
 
 SUBJECT: Be hyper-specific — not "a man" but "a weathered deep-sea fisherman in his 60s, sun-cracked skin, steel-blue eyes reflecting the horizon"
 
@@ -248,7 +248,7 @@ QUALITY TAGS (close every photo prompt with): ultra-detailed, 8K resolution, awa
 ═══════════════════════════════════════
 VIDEO PROMPT CONSTRUCTION
 ═══════════════════════════════════════
-Build every video prompt with ALL of these layers:
+Build every video prompt with ALL of these layers (Detailed mode only — if a LENGTH OVERRIDE section is present, ignore these layers and obey the word limit strictly):
 
 SHOT DESIGN:
 - Opening: establish with a specific shot type (extreme wide establishing, macro close-up push-in, overhead God's-eye, eye-level tracking)
@@ -439,24 +439,35 @@ Generate now:`;
 
   // ── generate mode ─────────────────────────────────────────────────────────
   // Build length-aware system instruction
+  const isVideo = type === "video";
   const lengthOverride = promptLength === "balanced"
     ? `
 
 ═══════════════════════════════════════
-BALANCED MODE — MANDATORY WORD COUNT RULES (STRICTLY ENFORCED)
+BALANCED MODE — MANDATORY WORD COUNT RULES (STRICTLY ENFORCED — APPLIES TO BOTH PHOTO AND VIDEO)
 ═══════════════════════════════════════
-HARD LIMIT: Your entire output MUST be between 30 and 40 words. Count every word. Do NOT exceed 40 words under any circumstance.
+HARD LIMIT: Your entire output MUST be between 30 and 40 words. Count every single word. Do NOT exceed 40 words under any circumstance. This limit applies whether you are writing a photo prompt or a video prompt.
 
-Output 2 concise sentences maximum. No bullet points, no preamble, no labels, no lists. Pack only the most essential: subject, lighting, mood, and one technical detail. Stop at 40 words.`
+Output 2 concise sentences maximum. No bullet points, no preamble, no labels, no lists. Stop writing the moment you hit 40 words.
+
+${isVideo
+  ? `VIDEO BALANCED FOCUS: Sentence 1 — core subject + action. Sentence 2 — single camera movement + mood. Omit all technical specs (fps, aspect ratio, color science) — brevity is the rule.`
+  : `PHOTO BALANCED FOCUS: Sentence 1 — core subject + environment + lighting. Sentence 2 — mood + one technical detail. Omit lengthy style references — brevity is the rule.`
+}`
     : promptLength === "short"
     ? `
 
 ═══════════════════════════════════════
-SHORT MODE — MANDATORY WORD COUNT RULES (STRICTLY ENFORCED)
+SHORT MODE — MANDATORY WORD COUNT RULES (STRICTLY ENFORCED — APPLIES TO BOTH PHOTO AND VIDEO)
 ═══════════════════════════════════════
-HARD LIMIT: Your entire output MUST be 15 words or fewer. Count every single word. Do NOT exceed 15 words under any circumstance.
+HARD LIMIT: Your entire output MUST be 15 words or fewer. Count every single word. Do NOT exceed 15 words under any circumstance. This limit applies whether you are writing a photo prompt or a video prompt.
 
-Output ONE minimalist sentence only. No bullet points, no preamble, no labels, no line breaks, no lists. Be brutally concise — subject, key visual, mood. Nothing else. Stop at 15 words.`
+Output ONE single sentence only. No bullet points, no preamble, no labels, no line breaks, no lists. Stop writing the moment you hit 15 words.
+
+${isVideo
+  ? `VIDEO SHORT FOCUS: One punchy sentence — core subject + key action only. No camera specs, no lighting details, no director references. Just the action.`
+  : `PHOTO SHORT FOCUS: One minimalist sentence — core subject + key visual + mood only. No camera specs, no lengthy style references. Just the image.`
+}`
     : ""; // "detailed" is the default behaviour already baked into SYSTEM_INSTRUCTION
   const activeSystemInstruction = SYSTEM_INSTRUCTION + lengthOverride;
 
