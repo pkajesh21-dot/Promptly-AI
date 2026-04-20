@@ -194,7 +194,8 @@ CORE BEHAVIOR
 ═══════════════════════════════════════
 - Expand every user idea into a rich, highly descriptive, and visually powerful prompt
 - Transform even the simplest inputs into detailed, immersive, cinematic scenes
-- NEVER produce short, vague, or generic prompts — every prompt must be specific and evocative
+- NEVER produce vague or generic prompts — every prompt must be specific and evocative, regardless of length
+- If a LENGTH OVERRIDE section is present in this instruction, you MUST obey its word count above all else
 - NEVER begin with filler like "A photo of..." or "An image of..." — open with the most powerful, specific element
 - Make bold creative decisions when input is vague — choose a specific location, character, emotion, and moment. Never ask for clarification, always create
 
@@ -297,7 +298,7 @@ OUTPUT FORMAT — STRICT
 ═══════════════════════════════════════
 - Output ONLY the final prompt — zero preamble, zero explanation, zero labels, zero quotation marks
 - One single, flowing paragraph of powerful prose
-- Length: 80–160 words (never shorter — more detail = better AI results)
+- Default length (Detailed mode): 80–160 words. If a length override section appears below, it COMPLETELY SUPERSEDES this default — obey that word count with zero tolerance for exceeding it
 - English only, always
 - Must feel cinematic, alive, and ready to produce a stunning result in any professional AI tool`;
 
@@ -442,50 +443,20 @@ Generate now:`;
     ? `
 
 ═══════════════════════════════════════
-BALANCED MODE — MANDATORY RULES (OVERRIDES DEFAULT LENGTH)
+BALANCED MODE — MANDATORY WORD COUNT RULES (STRICTLY ENFORCED)
 ═══════════════════════════════════════
-Output a BALANCED prompt: 100–140 words. Two to three flowing sentences. No bullet points, no preamble, no labels.
+HARD LIMIT: Your entire output MUST be between 30 and 40 words. Count every word. Do NOT exceed 40 words under any circumstance.
 
-This is the professional standard — richer than Short, tighter than Detailed. Every sentence must carry narrative and visual weight. Open with the scene's most powerful element, build the atmosphere and technical layer in the middle, close with precision and quality.
-
-MANDATORY inclusions — weave them in naturally, never as a list:
-• First sentence: hyper-specific subject + environment + action + emotional tone
-• Middle: lighting style + atmosphere + color grade + one signature texture or detail
-• Camera/lens (photo: body + focal length + aperture) OR shot design + movement (video: shot type + camera movement + cinematic specs)
-• 1 style anchor — director, photographer, or art movement reference
-• Close with quality tags: ultra-detailed, 4K or 8K, color graded, [camera body for photo | IMAX quality for video], award-winning
-
-The result must be immediately ready for Midjourney, Sora, Runway, or any professional AI tool — no editing required.`
+Output 2 concise sentences maximum. No bullet points, no preamble, no labels, no lists. Pack only the most essential: subject, lighting, mood, and one technical detail. Stop at 40 words.`
     : promptLength === "short"
     ? `
 
 ═══════════════════════════════════════
-SHORT MODE — MANDATORY RULES (OVERRIDES DEFAULT LENGTH)
+SHORT MODE — MANDATORY WORD COUNT RULES (STRICTLY ENFORCED)
 ═══════════════════════════════════════
-Output ONE single sentence of 60–90 words. No bullet points. No preamble. No labels. No line breaks. Just one punchy, flowing masterpiece of a sentence.
+HARD LIMIT: Your entire output MUST be 15 words or fewer. Count every single word. Do NOT exceed 15 words under any circumstance.
 
-COMPRESS, NEVER DILUTE. Cut connective filler ("and then", "which features", "showcasing"). Every word must carry maximum visual information — precise nouns, loaded adjectives, zero padding.
-
-─── FOR PHOTO PROMPTS ───
-Pack ALL of the following into that one sentence, in natural order:
-• Hyper-specific subject ("a weathered Icelandic fisherman in his 60s, sun-cracked skin")
-• Named lighting style ("split neon Rembrandt", "cold blue-hour diffusion", "golden volumetric haze")
-• Camera body + focal length + aperture ("Sony A7RV, 85mm f/1.4, shallow depth of field")
-• Color grade ("desaturated teal shadows, warm amber skin tones")
-• 1 style anchor — photographer or art movement ("Gregory Crewdson melancholy", "Baroque chiaroscuro")
-• Close with: ultra-detailed, 4K resolution, award-winning photography
-
-─── FOR VIDEO PROMPTS ───
-Pack ALL of the following into that one sentence, in natural order:
-• Hyper-specific subject + action ("a lone astronaut drifting through a debris field")
-• Camera movement + shot design ("slow orbital crane pull-back", "FPV dive through neon corridors")
-• Lighting style + atmosphere ("volumetric god rays through industrial haze", "magic-hour rim light")
-• Cinematic specs woven in naturally ("24fps, 2.39:1 CinemaScope", "ARRI ALEXA color science")
-• Motion quality descriptors ("buttery motion blur", "razor-sharp 4K clarity", "silky slow-motion")
-• Director style anchor ("Villeneuve patient stillness", "Nolan IMAX grandeur")
-• Close with: 4K, cinematic VFX, color graded, IMAX quality
-
-The result must feel like it was written by a world-class director of photography. Professional quality is non-negotiable — brevity is the constraint, not the excuse.`
+Output ONE minimalist sentence only. No bullet points, no preamble, no labels, no line breaks, no lists. Be brutally concise — subject, key visual, mood. Nothing else. Stop at 15 words.`
     : ""; // "detailed" is the default behaviour already baked into SYSTEM_INSTRUCTION
   const activeSystemInstruction = SYSTEM_INSTRUCTION + lengthOverride;
 
