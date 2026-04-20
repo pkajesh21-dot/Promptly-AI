@@ -4,6 +4,7 @@ import { GeneratePromptBody, GeneratePromptResponse } from "@workspace/api-zod";
 import fs from "fs";
 import path from "path";
 import { loadKeys, saveKeys, loadConfig, loadGroqKeys, saveGroqKeys } from "./admin";
+import { incrementPromptCount } from "../lib/prompt-counter";
 
 const router: IRouter = Router();
 
@@ -520,6 +521,8 @@ ${isVideo
         );
       }
     }
+
+    incrementPromptCount();
 
     const result = GeneratePromptResponse.parse({ prompt: promptText });
     res.set("X-Quota-Remaining", String(quota.remaining));

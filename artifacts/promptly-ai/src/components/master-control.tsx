@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
   Key, Cpu, Zap, Save, RefreshCw, Eye, EyeOff, CheckCircle2, AlertCircle, ChevronLeft,
-  Users, Activity
+  Users, Activity, Sparkles
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -58,7 +58,7 @@ export function MasterControlPanel({ open, onOpenChange, onBack }: MasterControl
   const [savingConfig, setSavingConfig] = useState(false);
 
   // ── Analytics state ──────────────────────────────────────────────────────────
-  interface AnalyticsData { totalUsers: number; dailyActiveUsers: number; asOf: string }
+  interface AnalyticsData { totalUsers: number; dailyActiveUsers: number; totalPromptsGenerated: number; asOf: string }
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [analyticsError, setAnalyticsError] = useState(false);
@@ -486,36 +486,63 @@ export function MasterControlPanel({ open, onOpenChange, onBack }: MasterControl
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {/* Total Users */}
-                <motion.div
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35 }}
-                  className="rounded-xl border border-[#1a3a5a] bg-gradient-to-br from-[#0d1e38] to-[#060e1a] px-4 py-3.5 flex flex-col gap-1.5"
-                >
-                  <div className="flex items-center gap-1.5 text-cyan-400">
-                    <Users className="w-3.5 h-3.5" />
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Users</span>
-                  </div>
-                  {analyticsLoading ? (
-                    <div className="h-7 w-16 rounded-md bg-white/5 animate-pulse" />
-                  ) : (
-                    <span
-                      className="text-2xl font-black tabular-nums text-transparent bg-clip-text"
-                      style={{ backgroundImage: "linear-gradient(135deg,#00c8ff,#3b82f6)" }}
-                    >
-                      {analytics?.totalUsers ?? "–"}
-                    </span>
-                  )}
-                  <p className="text-[9px] text-slate-600 leading-tight">Registered accounts</p>
-                </motion.div>
+              <div className="flex flex-col gap-3">
+                {/* Row 1: Total Users + Total Prompts Generated */}
+                <div className="grid grid-cols-2 gap-3">
+                  {/* Total Users */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35 }}
+                    className="rounded-xl border border-[#1a3a5a] bg-gradient-to-br from-[#0d1e38] to-[#060e1a] px-4 py-3.5 flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-center gap-1.5 text-cyan-400">
+                      <Users className="w-3.5 h-3.5" />
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total Users</span>
+                    </div>
+                    {analyticsLoading ? (
+                      <div className="h-7 w-16 rounded-md bg-white/5 animate-pulse" />
+                    ) : (
+                      <span
+                        className="text-2xl font-black tabular-nums text-transparent bg-clip-text"
+                        style={{ backgroundImage: "linear-gradient(135deg,#00c8ff,#3b82f6)" }}
+                      >
+                        {analytics?.totalUsers ?? "–"}
+                      </span>
+                    )}
+                    <p className="text-[9px] text-slate-600 leading-tight">Registered accounts</p>
+                  </motion.div>
 
-                {/* Daily Active Users */}
+                  {/* Total Prompts Generated */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: 0.06 }}
+                    className="rounded-xl border border-[#1a3a2a] bg-gradient-to-br from-[#0d2218] to-[#060e1a] px-4 py-3.5 flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-center gap-1.5 text-emerald-400">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Prompts Made</span>
+                    </div>
+                    {analyticsLoading ? (
+                      <div className="h-7 w-16 rounded-md bg-white/5 animate-pulse" />
+                    ) : (
+                      <span
+                        className="text-2xl font-black tabular-nums text-transparent bg-clip-text"
+                        style={{ backgroundImage: "linear-gradient(135deg,#34d399,#10b981)" }}
+                      >
+                        {analytics?.totalPromptsGenerated?.toLocaleString() ?? "–"}
+                      </span>
+                    )}
+                    <p className="text-[9px] text-slate-600 leading-tight">All-time prompts generated</p>
+                  </motion.div>
+                </div>
+
+                {/* Row 2: Daily Active Users — full width */}
                 <motion.div
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, delay: 0.06 }}
+                  transition={{ duration: 0.35, delay: 0.12 }}
                   className="rounded-xl border border-[#2a1a4a] bg-gradient-to-br from-[#150d2a] to-[#060e1a] px-4 py-3.5 flex flex-col gap-1.5"
                 >
                   <div className="flex items-center gap-1.5">

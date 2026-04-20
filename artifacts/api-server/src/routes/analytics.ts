@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import fs from "fs";
 import path from "path";
+import { getTotalPromptCount } from "../lib/prompt-counter";
 
 const router: IRouter = Router();
 
@@ -104,9 +105,12 @@ router.get("/admin/analytics", adminGuard, (_req, res) => {
   const totalUsers = allUsers.length;
   const dailyActiveUsers = allUsers.filter(u => u.lastSeen === today).length;
 
+  const totalPromptsGenerated = getTotalPromptCount();
+
   res.json({
     totalUsers,
     dailyActiveUsers,
+    totalPromptsGenerated,
     asOf: new Date().toISOString(),
   });
 });
