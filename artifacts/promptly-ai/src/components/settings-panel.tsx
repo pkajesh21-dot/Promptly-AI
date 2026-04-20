@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import {
   Moon, Sun, Vibrate, Shield, FileText,
-  Bug, Mail, Info, ChevronRight, Terminal,
+  Bug, Mail, Info, ChevronRight, ChevronLeft, Terminal,
   LogOut, Trash2, AlertTriangle, LogIn,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -42,9 +42,11 @@ export function SettingsPanel({
 }: SettingsPanelProps) {
   const [haptic, setHaptic] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [legalView, setLegalView] = useState<null | "privacy" | "terms">(null);
 
   const handleClose = () => {
     setConfirmDelete(false);
+    setLegalView(null);
     onOpenChange(false);
   };
 
@@ -55,17 +57,77 @@ export function SettingsPanel({
         className="w-full max-w-sm bg-[#090e1a] border-l border-[#1a2a4a] text-white overflow-y-auto p-0"
       >
         <SheetHeader className="px-5 pt-6 pb-4 border-b border-[#1a2a4a]">
-          <SheetTitle className="text-white text-lg font-bold tracking-wide">
-            <span
-              className="text-transparent bg-clip-text"
-              style={{ backgroundImage: "linear-gradient(90deg,#00c8ff,#3b82f6)" }}
-            >
-              Settings
-            </span>
-          </SheetTitle>
-          <p className="text-xs text-slate-500 mt-0.5">Promptly AI Systems</p>
+          <AnimatePresence mode="wait" initial={false}>
+            {legalView ? (
+              <motion.div
+                key="legal-header"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 16 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+              >
+                <motion.button
+                  onClick={() => setLegalView(null)}
+                  whileHover={{ x: -2 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                  className="flex items-center gap-1 mb-3 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Settings
+                </motion.button>
+                <SheetTitle className="text-white text-lg font-bold tracking-wide">
+                  <span
+                    className="text-transparent bg-clip-text"
+                    style={{ backgroundImage: "linear-gradient(90deg,#00c8ff,#3b82f6)" }}
+                  >
+                    {legalView === "privacy" ? "Privacy Policy" : "Terms of Service"}
+                  </span>
+                </SheetTitle>
+                <p className="text-xs text-slate-500 mt-0.5">Promptly AI Labs</p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="settings-header"
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+              >
+                <SheetTitle className="text-white text-lg font-bold tracking-wide">
+                  <span
+                    className="text-transparent bg-clip-text"
+                    style={{ backgroundImage: "linear-gradient(90deg,#00c8ff,#3b82f6)" }}
+                  >
+                    Settings
+                  </span>
+                </SheetTitle>
+                <p className="text-xs text-slate-500 mt-0.5">Promptly AI Systems</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </SheetHeader>
 
+        <AnimatePresence mode="wait" initial={false}>
+          {legalView ? (
+            <motion.div
+              key={legalView}
+              initial={{ opacity: 0, x: 28 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 28 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="px-5 py-8 space-y-6"
+            >
+              {legalView === "privacy" ? <LegalPrivacyContent /> : <LegalTermsContent />}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="settings"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+            >
         <div className="px-5 py-4 space-y-6">
 
           {/* ── LOGGED OUT: Sign-In prompt ───────────────────────────────── */}
@@ -298,14 +360,14 @@ export function SettingsPanel({
               label="Privacy Policy"
               sublabel="Promptly AI Labs"
               right={<ChevronRight className="w-4 h-4 text-slate-500" />}
-              onClick={() => {}}
+              onClick={() => setLegalView("privacy")}
             />
             <SettingRow
               icon={<FileText className="w-4 h-4 text-cyan-400" />}
               label="Terms of Service"
               sublabel="Promptly AI Labs"
               right={<ChevronRight className="w-4 h-4 text-slate-500" />}
-              onClick={() => {}}
+              onClick={() => setLegalView("terms")}
             />
           </Section>
 
@@ -341,6 +403,9 @@ export function SettingsPanel({
           </Section>
 
         </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </SheetContent>
     </Sheet>
   );
@@ -405,6 +470,94 @@ function VersionRow({ onVersionTap }: { onVersionTap: () => void }) {
         <p className="text-sm font-medium text-white">Version</p>
       </div>
       <span className="text-xs font-mono text-slate-400">v1.0.0</span>
+    </div>
+  );
+}
+
+function LegalCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      className="rounded-2xl p-5"
+      style={{
+        background: "linear-gradient(145deg, #0c1830 0%, #080f1e 100%)",
+        border: "1px solid rgba(0,200,255,0.12)",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function LegalPrivacyContent() {
+  return (
+    <div className="space-y-6">
+      {/* Icon + heading */}
+      <div className="flex flex-col items-center text-center gap-3">
+        <div
+          className="w-14 h-14 rounded-2xl flex items-center justify-center"
+          style={{
+            background: "linear-gradient(135deg, rgba(0,200,255,0.15), rgba(59,130,246,0.15))",
+            border: "1px solid rgba(0,200,255,0.25)",
+            boxShadow: "0 0 20px rgba(0,150,255,0.15)",
+          }}
+        >
+          <Shield className="w-6 h-6 text-cyan-400" />
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Promptly AI Labs</p>
+          <p className="text-[11px] text-slate-600 mt-0.5">Last updated: January 2025</p>
+        </div>
+      </div>
+
+      {/* Content */}
+      <LegalCard>
+        <p className="text-sm leading-relaxed text-slate-300">
+          We only use your email address for authentication purposes and do not sell it to anyone.
+          Prompts are processed solely for your convenience.
+        </p>
+      </LegalCard>
+
+      {/* Footer note */}
+      <p className="text-[11px] text-center text-slate-600 leading-relaxed px-2">
+        © 2025 Promptly AI Systems. All rights reserved.
+      </p>
+    </div>
+  );
+}
+
+function LegalTermsContent() {
+  return (
+    <div className="space-y-6">
+      {/* Icon + heading */}
+      <div className="flex flex-col items-center text-center gap-3">
+        <div
+          className="w-14 h-14 rounded-2xl flex items-center justify-center"
+          style={{
+            background: "linear-gradient(135deg, rgba(0,200,255,0.15), rgba(59,130,246,0.15))",
+            border: "1px solid rgba(0,200,255,0.25)",
+            boxShadow: "0 0 20px rgba(0,150,255,0.15)",
+          }}
+        >
+          <FileText className="w-6 h-6 text-cyan-400" />
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Promptly AI Labs</p>
+          <p className="text-[11px] text-slate-600 mt-0.5">Last updated: January 2025</p>
+        </div>
+      </div>
+
+      {/* Content */}
+      <LegalCard>
+        <p className="text-sm leading-relaxed text-slate-300">
+          This app is for AI experimentation and learning purposes.
+          All responses are generated by AI.
+        </p>
+      </LegalCard>
+
+      {/* Footer note */}
+      <p className="text-[11px] text-center text-slate-600 leading-relaxed px-2">
+        © 2025 Promptly AI Systems. All rights reserved.
+      </p>
     </div>
   );
 }
