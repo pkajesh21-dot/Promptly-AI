@@ -410,7 +410,7 @@ export function SettingsPanel({
             <VersionRow onVersionTap={onVersionTap} />
             <div className="mt-3 text-center">
               <p className="text-[11px] text-slate-600">
-                © 2025 Promptly AI Systems. All rights reserved.
+                © 2026 Promptly AI Systems. All rights reserved.
               </p>
             </div>
           </Section>
@@ -532,7 +532,7 @@ function LegalPrivacyContent() {
 
       {/* Footer note */}
       <p className="text-[11px] text-center text-slate-600 leading-relaxed px-2">
-        © 2025 Promptly AI Systems. All rights reserved.
+        © 2026 Promptly AI Systems. All rights reserved.
       </p>
     </div>
   );
@@ -569,7 +569,7 @@ function LegalTermsContent() {
 
       {/* Footer note */}
       <p className="text-[11px] text-center text-slate-600 leading-relaxed px-2">
-        © 2025 Promptly AI Systems. All rights reserved.
+        © 2026 Promptly AI Systems. All rights reserved.
       </p>
     </div>
   );
