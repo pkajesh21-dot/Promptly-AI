@@ -51,7 +51,20 @@ export function SettingsPanel({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(true); }}>
+    <Sheet
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) {
+          if (legalView) {
+            setLegalView(null);
+          } else {
+            handleClose();
+          }
+        } else {
+          onOpenChange(true);
+        }
+      }}
+    >
       <SheetContent
         side="right"
         className="w-full max-w-sm bg-[#090e1a] border-l border-[#1a2a4a] text-white overflow-y-auto p-0"
