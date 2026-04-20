@@ -445,29 +445,50 @@ Generate now:`;
     ? `
 
 ═══════════════════════════════════════
-BALANCED MODE — MANDATORY WORD COUNT RULES (STRICTLY ENFORCED — APPLIES TO BOTH PHOTO AND VIDEO)
+BALANCED MODE — QUALITY-FIRST, CONCISE (30–40 WORDS)
 ═══════════════════════════════════════
-HARD LIMIT: Your entire output MUST be between 30 and 40 words. Count every single word. Do NOT exceed 40 words under any circumstance. This limit applies whether you are writing a photo prompt or a video prompt.
+QUALITY IS NON-NEGOTIABLE. Brevity is the container, not an excuse for mediocrity. Every word must carry maximum visual weight.
 
-Output 2 concise sentences maximum. No bullet points, no preamble, no labels, no lists. Stop writing the moment you hit 40 words.
+HARD LIMIT: 30–40 words total across the entire output. Two cinematic sentences only.
 
-${isVideo
-  ? `VIDEO BALANCED FOCUS: Sentence 1 — core subject + action. Sentence 2 — single camera movement + mood. Omit all technical specs (fps, aspect ratio, color science) — brevity is the rule.`
-  : `PHOTO BALANCED FOCUS: Sentence 1 — core subject + environment + lighting. Sentence 2 — mood + one technical detail. Omit lengthy style references — brevity is the rule.`
-}`
+FRONT-LOAD RULE: Pack the most powerful, specific visual information into your first sentence. If anything gets cut, the filler goes — never the quality.
+
+SENTENCE STRUCTURE:
+• Sentence 1 — ${isVideo ? "hyper-specific subject + key action + dominant atmosphere" : "hyper-specific subject + environment + dominant lighting quality"}
+• Sentence 2 — ${isVideo ? "camera movement + emotional tone + single signature detail" : "mood + color grade + one precise technical or style anchor"}
+
+WORD QUALITY RULES:
+• Open on the strongest, most specific word — NEVER start with "A", "An", or "The"
+• Use precise nouns and loaded adjectives: not "man" but "battle-worn mercenary"; not "light" but "tungsten-orange backlight"
+• Zero filler: no "beautiful", "stunning", "amazing", "showcasing", "featuring"
+• Every adjective must describe something a camera or renderer can actually render`
+
     : promptLength === "short"
     ? `
 
 ═══════════════════════════════════════
-SHORT MODE — MANDATORY WORD COUNT RULES (STRICTLY ENFORCED — APPLIES TO BOTH PHOTO AND VIDEO)
+SHORT MODE — QUALITY-FIRST, ULTRA-CONCISE (MAX 15 WORDS)
 ═══════════════════════════════════════
-HARD LIMIT: Your entire output MUST be 15 words or fewer. Count every single word. Do NOT exceed 15 words under any circumstance. This limit applies whether you are writing a photo prompt or a video prompt.
+QUALITY IS NON-NEGOTIABLE. 15 words is the hard ceiling — but inside that ceiling, every single word must be a precision strike. Vagueness is failure.
 
-Output ONE single sentence only. No bullet points, no preamble, no labels, no line breaks, no lists. Stop writing the moment you hit 15 words.
+HARD LIMIT: 15 words maximum. ONE sentence only. No punctuation beyond the sentence-ending period.
+
+FRONT-LOAD RULE: Put the most powerful, specific visual element FIRST. The sentence must be complete and vivid even if the last word is cut.
+
+WHAT TO INCLUDE (in order of priority):
+1. The subject — hyper-specific, not generic ("lone astronaut", "elderly geisha", "rusted muscle car")
+2. The dominant visual or action — the most striking thing happening
+3. The mood or lighting quality — one word or compound ("neon-drenched", "golden-hour", "storm-lit")
+
+WORD QUALITY RULES:
+• NEVER start with "A", "An", or "The" — open on the subject itself
+• NEVER use: "beautiful", "stunning", "amazing", "incredible", "breathtaking", "photo of", "image of"
+• Each word must be something a renderer can literally produce
+• Precise beats generic: "storm-lit Icelandic tundra" beats "dramatic landscape"
 
 ${isVideo
-  ? `VIDEO SHORT FOCUS: One punchy sentence — core subject + key action only. No camera specs, no lighting details, no director references. Just the action.`
-  : `PHOTO SHORT FOCUS: One minimalist sentence — core subject + key visual + mood only. No camera specs, no lengthy style references. Just the image.`
+  ? `VIDEO SHORT: Subject + core action + dominant visual atmosphere. Example structure: "Veteran cosmonaut free-falling through neon debris field, zero-gravity silence."`
+  : `PHOTO SHORT: Subject + defining characteristic + dominant light or mood. Example structure: "Battle-worn samurai kneeling in cherry blossom rain, golden-hour haze."`
 }`
     : ""; // "detailed" is the default behaviour already baked into SYSTEM_INSTRUCTION
   const activeSystemInstruction = SYSTEM_INSTRUCTION + lengthOverride;
@@ -492,9 +513,50 @@ ${isVideo
       );
     }
 
-    // ── Word-count validator + hard truncation ────────────────────────────────
-    // Validates the AI response against the requested length mode.
-    // Logs a warning whenever the model violates the limit, then hard-truncates.
+    // ── Quality-aware word-count validator ───────────────────────────────────
+    // When the AI exceeds the limit, we trim intelligently — cutting excess fluff,
+    // never the quality of the visual description.
+    //
+    // Priority order for finding a clean cut point:
+    //   1. Sentence boundary (. ! ?) within the word limit
+    //   2. Clause boundary (,) within the word limit
+    //   3. Strip trailing filler words (articles / prepositions / conjunctions)
+    //   4. Hard word-slice as last resort
+    //
+    const FILLER_WORDS = new Set([
+      "a", "an", "the", "and", "or", "but", "of", "with", "in", "on", "at",
+      "by", "for", "from", "to", "into", "onto", "is", "are", "was", "were",
+      "as", "its", "their", "this", "that", "which", "where", "whose", "while",
+    ]);
+
+    function qualityTrim(text: string, maxWords: number): string {
+      const words = text.trim().split(/\s+/);
+      if (words.length <= maxWords) return text.trim();
+
+      const candidate = words.slice(0, maxWords).join(" ");
+      const minLength = Math.floor(candidate.length * 0.5); // never cut below half
+
+      // 1. Sentence boundary
+      for (const ch of [".", "!", "?"]) {
+        const idx = candidate.lastIndexOf(ch);
+        if (idx > minLength) return candidate.slice(0, idx + 1).trim();
+      }
+
+      // 2. Clause boundary
+      const commaIdx = candidate.lastIndexOf(",");
+      if (commaIdx > minLength) return candidate.slice(0, commaIdx).trim();
+
+      // 3. Strip trailing filler words
+      let trimmed = words.slice(0, maxWords);
+      while (
+        trimmed.length > Math.floor(maxWords * 0.7) &&
+        FILLER_WORDS.has(trimmed[trimmed.length - 1].toLowerCase().replace(/[^a-z]/g, ""))
+      ) {
+        trimmed = trimmed.slice(0, -1);
+      }
+      return trimmed.join(" ");
+    }
+
     const rawWordCount = promptText.trim().split(/\s+/).length;
     const WORD_LIMITS: Record<string, number> = { short: 15, balanced: 40 };
     const wordLimit = WORD_LIMITS[promptLength];
@@ -510,10 +572,9 @@ ${isVideo
             actualWordCount: rawWordCount,
             violation: rawWordCount - wordLimit,
           },
-          `[WORD-COUNT VIOLATION] AI returned ${rawWordCount} words for mode="${promptLength}" (limit=${wordLimit}). Truncating.`,
+          `[WORD-COUNT VIOLATION] AI returned ${rawWordCount} words for mode="${promptLength}" (limit=${wordLimit}). Quality-trimming.`,
         );
-        const words = promptText.trim().split(/\s+/);
-        promptText = words.slice(0, wordLimit).join(" ");
+        promptText = qualityTrim(promptText, wordLimit);
       } else {
         req.log.info(
           { model, promptLength, wordLimit, actualWordCount: rawWordCount },
