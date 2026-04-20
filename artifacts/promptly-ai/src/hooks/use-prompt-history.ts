@@ -5,7 +5,7 @@ export interface PromptHistoryItem {
   originalPrompt: string;
   enhancedPrompt: string;
   type: "photo" | "video";
-  promptLength?: "short" | "detailed";
+  promptLength?: "short" | "balanced" | "detailed";
   timestamp: number;
 }
 

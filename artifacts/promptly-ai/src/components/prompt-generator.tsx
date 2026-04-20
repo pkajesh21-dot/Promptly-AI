@@ -62,7 +62,7 @@ async function callGeneratePrompt(payload: {
   images?: string[];
   mode?: "suggest" | "generate";
   turboMode?: boolean;
-  promptLength?: "short" | "detailed";
+  promptLength?: "short" | "balanced" | "detailed";
 }): Promise<string> {
   const res = await fetch("/api/generate-prompt", {
     method: "POST",
@@ -121,7 +121,7 @@ export function PromptGenerator() {
   const [quotaModalOpen, setQuotaModalOpen] = useState(false);
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [turboMode, setTurboMode] = useState(false);
-  const [promptLength, setPromptLength] = useState<"short" | "detailed">("detailed");
+  const [promptLength, setPromptLength] = useState<"short" | "balanced" | "detailed">("balanced");
 
   // Groq is active (text-only) when Turbo is on and no images are uploaded.
   // Magic Eye image-analysis is Gemini-exclusive; derive this once to gate the button.
@@ -751,36 +751,44 @@ export function PromptGenerator() {
               )}
             </div>
 
-            {/* Short / Detailed segmented control */}
+            {/* 3-step Prompt Length slider */}
             <div className="space-y-1.5">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
                 Prompt Length
               </h3>
               <div className="relative flex bg-white/[0.04] border border-white/10 rounded-lg overflow-hidden">
-                {/* Sliding indicator */}
+                {/* Sliding pill */}
                 <div
-                  className={cn(
-                    "absolute inset-y-0 w-1/2 bg-white/8 transition-transform duration-200 ease-out",
-                    promptLength === "short"
-                      ? "translate-x-0 border-r border-white/10"
-                      : "translate-x-full border-l border-white/10"
-                  )}
+                  className="absolute inset-y-0 w-1/3 bg-white/8 transition-transform duration-200 ease-out"
+                  style={{
+                    transform: `translateX(${promptLength === "short" ? "0" : promptLength === "balanced" ? "100" : "200"}%)`,
+                  }}
                 />
-                <button
-                  onClick={() => setPromptLength("short")}
-                  className={cn(
-                    "relative z-10 flex-1 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200",
-                    promptLength === "short" ? "text-foreground" : "text-muted-foreground/40 hover:text-muted-foreground/70"
-                  )}
-                >Short</button>
-                <button
-                  onClick={() => setPromptLength("detailed")}
-                  className={cn(
-                    "relative z-10 flex-1 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200",
-                    promptLength === "detailed" ? "text-foreground" : "text-muted-foreground/40 hover:text-muted-foreground/70"
-                  )}
-                >Detailed</button>
+                {/* Dividers */}
+                <div className="absolute inset-y-2 left-1/3 w-px bg-white/10 z-0" />
+                <div className="absolute inset-y-2 left-2/3 w-px bg-white/10 z-0" />
+                {(["short", "balanced", "detailed"] as const).map((val) => (
+                  <button
+                    key={val}
+                    onClick={() => setPromptLength(val)}
+                    className={cn(
+                      "relative z-10 flex-1 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200",
+                      promptLength === val
+                        ? "text-foreground"
+                        : "text-muted-foreground/40 hover:text-muted-foreground/70"
+                    )}
+                  >
+                    {val}
+                  </button>
+                ))}
               </div>
+              <p className="text-[10px] text-muted-foreground/40 text-center leading-tight">
+                {promptLength === "short"
+                  ? "Minimalist · punchy single sentence"
+                  : promptLength === "balanced"
+                  ? "Standard professional prompts"
+                  : "Full cinematic descriptions"}
+              </p>
             </div>
 
             {/* Negative Prompt */}
@@ -1126,7 +1134,7 @@ export function PromptGenerator() {
                           {/* Length badge — only if saved */}
                           {item.promptLength && (
                             <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full border border-white/10 text-muted-foreground/40 shrink-0 mt-px tracking-wide">
-                              {item.promptLength === "short" ? "Short" : "Detailed"}
+                              {item.promptLength === "short" ? "Short" : item.promptLength === "balanced" ? "Balanced" : "Detailed"}
                             </span>
                           )}
 

@@ -331,7 +331,8 @@ router.post("/generate-prompt", async (req, res) => {
   const images: string[] = Array.isArray(rawImages) ? rawImages.filter(s => typeof s === "string") : [];
   const mode: "suggest" | "generate" = rawMode === "suggest" ? "suggest" : "generate";
   const turboMode = rawTurbo === true;
-  const promptLength: "short" | "detailed" = rawLength === "short" ? "short" : "detailed";
+  const promptLength: "short" | "balanced" | "detailed" =
+    rawLength === "short" ? "short" : rawLength === "balanced" ? "balanced" : "detailed";
 
   const hasImages = images.length > 0;
   const hasText   = userInput?.trim().length > 0;
@@ -437,7 +438,25 @@ Generate now:`;
 
   // ── generate mode ─────────────────────────────────────────────────────────
   // Build length-aware system instruction
-  const lengthOverride = promptLength === "short"
+  const lengthOverride = promptLength === "balanced"
+    ? `
+
+═══════════════════════════════════════
+BALANCED MODE — MANDATORY RULES (OVERRIDES DEFAULT LENGTH)
+═══════════════════════════════════════
+Output a BALANCED prompt: 100–140 words. Two to three flowing sentences. No bullet points, no preamble, no labels.
+
+This is the professional standard — richer than Short, tighter than Detailed. Every sentence must carry narrative and visual weight. Open with the scene's most powerful element, build the atmosphere and technical layer in the middle, close with precision and quality.
+
+MANDATORY inclusions — weave them in naturally, never as a list:
+• First sentence: hyper-specific subject + environment + action + emotional tone
+• Middle: lighting style + atmosphere + color grade + one signature texture or detail
+• Camera/lens (photo: body + focal length + aperture) OR shot design + movement (video: shot type + camera movement + cinematic specs)
+• 1 style anchor — director, photographer, or art movement reference
+• Close with quality tags: ultra-detailed, 4K or 8K, color graded, [camera body for photo | IMAX quality for video], award-winning
+
+The result must be immediately ready for Midjourney, Sora, Runway, or any professional AI tool — no editing required.`
+    : promptLength === "short"
     ? `
 
 ═══════════════════════════════════════
