@@ -491,13 +491,34 @@ ${isVideo
       );
     }
 
-    // Hard programmatic word-count enforcement — last line of defence if the AI ignores the instruction
-    if (promptLength === "short") {
-      const words = promptText.trim().split(/\s+/);
-      if (words.length > 15) promptText = words.slice(0, 15).join(" ");
-    } else if (promptLength === "balanced") {
-      const words = promptText.trim().split(/\s+/);
-      if (words.length > 40) promptText = words.slice(0, 40).join(" ");
+    // ── Word-count validator + hard truncation ────────────────────────────────
+    // Validates the AI response against the requested length mode.
+    // Logs a warning whenever the model violates the limit, then hard-truncates.
+    const rawWordCount = promptText.trim().split(/\s+/).length;
+    const WORD_LIMITS: Record<string, number> = { short: 15, balanced: 40 };
+    const wordLimit = WORD_LIMITS[promptLength];
+
+    if (wordLimit !== undefined) {
+      if (rawWordCount > wordLimit) {
+        req.log.warn(
+          {
+            model,
+            provider: isGroq ? "groq" : "gemini",
+            promptLength,
+            wordLimit,
+            actualWordCount: rawWordCount,
+            violation: rawWordCount - wordLimit,
+          },
+          `[WORD-COUNT VIOLATION] AI returned ${rawWordCount} words for mode="${promptLength}" (limit=${wordLimit}). Truncating.`,
+        );
+        const words = promptText.trim().split(/\s+/);
+        promptText = words.slice(0, wordLimit).join(" ");
+      } else {
+        req.log.info(
+          { model, promptLength, wordLimit, actualWordCount: rawWordCount },
+          `[WORD-COUNT OK] AI complied — ${rawWordCount}/${wordLimit} words for mode="${promptLength}".`,
+        );
+      }
     }
 
     const result = GeneratePromptResponse.parse({ prompt: promptText });
