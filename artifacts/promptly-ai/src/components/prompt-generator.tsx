@@ -809,9 +809,9 @@ export function PromptGenerator() {
               </div>
               <p className="text-[10px] text-muted-foreground/40 text-center leading-tight">
                 {promptLength === "short"
-                  ? "Minimalist · punchy single sentence"
+                  ? "~100 words · focused with clear detail"
                   : promptLength === "balanced"
-                  ? "Standard professional prompts"
+                  ? "~150 words · rich cinematic depth"
                   : "Full cinematic descriptions"}
               </p>
             </div>

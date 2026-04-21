@@ -502,51 +502,55 @@ Generate now:`;
     ? `
 
 ═══════════════════════════════════════
-BALANCED MODE — QUALITY-FIRST, CONCISE (30–40 WORDS)
+BALANCED MODE — RICH & CINEMATIC (~150 WORDS)
 ═══════════════════════════════════════
-QUALITY IS NON-NEGOTIABLE. Brevity is the container, not an excuse for mediocrity. Every word must carry maximum visual weight.
+QUALITY IS NON-NEGOTIABLE. 150 words is the target — use every one to build a complete, layered cinematic picture. No padding, no repetition. Each sentence must add a new visual dimension that was not in the previous one.
 
-HARD LIMIT: 30–40 words total across the entire output. Two cinematic sentences only.
+TARGET: 130–165 words. One flowing paragraph of 4 to 6 sentences.
 
-FRONT-LOAD RULE: Pack the most powerful, specific visual information into your first sentence. If anything gets cut, the filler goes — never the quality.
+BUILD ALL OF THESE LAYERS — in this order, woven into flowing prose:
+1. SUBJECT — hyper-specific: not "a man" but "a scarred bare-knuckle fighter in his 40s, iron-grey stubble, broken nose still healing"
+2. ENVIRONMENT — location, time of day, weather, season, spatial depth and background detail
+3. LIGHTING — precise type and angle: Rembrandt pattern, golden-hour rim, neon fill, volumetric god rays, chiaroscuro split, practical source
+4. CAMERA & LENS — focal length (85mm portrait compression / 24mm environmental pull / 200mm telephoto isolation), aperture, shot type
+5. MOOD & SUBTEXT — emotional register, what the scene implies, what is about to happen or just did
+6. COLOR & STYLE — film stock or grade (Kodak Portra, Cinestill 800T, teal-orange, desaturated filmic), art or photographer reference
+${isVideo ? "7. MOTION LAYER — camera movement (dolly push, orbital crane, FPV dive, Steadicam flow), how elements animate, frame rate and aspect ratio" : ""}
 
-SENTENCE STRUCTURE:
-• Sentence 1 — ${isVideo ? "hyper-specific subject + key action + dominant atmosphere" : "hyper-specific subject + environment + dominant lighting quality"}
-• Sentence 2 — ${isVideo ? "camera movement + emotional tone + single signature detail" : "mood + color grade + one precise technical or style anchor"}
+CLOSE with quality tags: ultra-detailed, 8K resolution, award-winning, shot on [camera body], [focal length]mm lens
 
 WORD QUALITY RULES:
 • Open on the strongest, most specific word — NEVER start with "A", "An", or "The"
-• Use precise nouns and loaded adjectives: not "man" but "battle-worn mercenary"; not "light" but "tungsten-orange backlight"
+• Use precise nouns and loaded adjectives throughout
 • Zero filler: no "beautiful", "stunning", "amazing", "showcasing", "featuring"
+• No sentence may repeat information already said — each one expands the picture
 • Every adjective must describe something a camera or renderer can actually render`
 
     : promptLength === "short"
     ? `
 
 ═══════════════════════════════════════
-SHORT MODE — QUALITY-FIRST, ULTRA-CONCISE (MAX 15 WORDS)
+SHORT MODE — FOCUSED & ATMOSPHERIC (~100 WORDS)
 ═══════════════════════════════════════
-QUALITY IS NON-NEGOTIABLE. 15 words is the hard ceiling — but inside that ceiling, every single word must be a precision strike. Vagueness is failure.
+QUALITY IS NON-NEGOTIABLE. 100 words is the target — but inside that count, every word must carry specific visual weight. The user needs a clear, evocative picture: subject, atmosphere, and enough technical detail to guide any AI renderer confidently. Do NOT produce a one-liner. Do NOT ramble.
 
-HARD LIMIT: 15 words maximum. ONE sentence only. No punctuation beyond the sentence-ending period.
+TARGET: 88–115 words. One tight paragraph of 3 to 4 sentences.
 
-FRONT-LOAD RULE: Put the most powerful, specific visual element FIRST. The sentence must be complete and vivid even if the last word is cut.
-
-WHAT TO INCLUDE (in order of priority):
-1. The subject — hyper-specific, not generic ("lone astronaut", "elderly geisha", "rusted muscle car")
-2. The dominant visual or action — the most striking thing happening
-3. The mood or lighting quality — one word or compound ("neon-drenched", "golden-hour", "storm-lit")
+BUILD THESE LAYERS — woven into flowing prose:
+1. SUBJECT — hyper-specific and distinctive (age, feature, posture, defining detail)
+2. ENVIRONMENT & ATMOSPHERE — where, when, what emotional register saturates the scene
+3. LIGHTING — one precise, named lighting quality (golden-hour rim, neon fill, chiaroscuro, overcast diffusion)
+4. CAMERA OR COMPOSITIONAL ANCHOR — one specific focal length, shot type, or framing note
+${isVideo ? "5. MOTION HINT — one camera movement or kinetic detail that defines the shot's energy\n" : ""}
+CLOSE with: ultra-detailed, [resolution], shot on [camera], [focal length]mm lens
 
 WORD QUALITY RULES:
 • NEVER start with "A", "An", or "The" — open on the subject itself
 • NEVER use: "beautiful", "stunning", "amazing", "incredible", "breathtaking", "photo of", "image of"
-• Each word must be something a renderer can literally produce
+• Each sentence adds new information — zero repetition
 • Precise beats generic: "storm-lit Icelandic tundra" beats "dramatic landscape"
+• Every adjective must describe something a renderer can literally produce`
 
-${isVideo
-  ? `VIDEO SHORT: Subject + core action + dominant visual atmosphere. Example structure: "Veteran cosmonaut free-falling through neon debris field, zero-gravity silence."`
-  : `PHOTO SHORT: Subject + defining characteristic + dominant light or mood. Example structure: "Battle-worn samurai kneeling in cherry blossom rain, golden-hour haze."`
-}`
     : ""; // "detailed" is the default behaviour already baked into SYSTEM_INSTRUCTION
   const activeSystemInstruction = SYSTEM_INSTRUCTION + lengthOverride;
 
@@ -615,7 +619,7 @@ ${isVideo
     }
 
     const rawWordCount = promptText.trim().split(/\s+/).length;
-    const WORD_LIMITS: Record<string, number> = { short: 15, balanced: 40 };
+    const WORD_LIMITS: Record<string, number> = { short: 115, balanced: 170 };
     const wordLimit = WORD_LIMITS[promptLength];
 
     if (wordLimit !== undefined) {
