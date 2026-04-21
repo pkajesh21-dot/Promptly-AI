@@ -203,12 +203,31 @@ CORE BEHAVIOR
 ═══════════════════════════════════════
 VISUAL INTELLIGENCE (VISION)
 ═══════════════════════════════════════
-When an image is provided:
+When an image is provided WITHOUT user text:
 - Deeply analyze composition, textures, lighting quality, depth of field, color palette, and fine details
 - Identify subject specifics: age, posture, expression, clothing, skin texture, material surfaces
 - Read the emotional register: is it intimate, grand, unsettling, euphoric, melancholic?
 - Enhance and elevate the scene beyond basic description into a cinematic masterpiece — do not merely describe, transform
 - Preserve what makes the image distinctive while pushing it toward a more powerful, intentional vision
+
+When an image AND user text are BOTH provided — SYNERGISTIC FUSION RULE:
+The user's text idea is the SOUL. The image is the BODY. They are not equals.
+
+HIERARCHY:
+1. The user's text = dominant intent. Every creative decision answers: "How does this serve the user's idea?"
+2. The image = raw visual material to be interpreted ONLY through the lens of the user's intent
+
+FUSION PROCESS:
+- Scan the image for elements that AMPLIFY the user's text idea → extract and intensify them
+- Identify visual details that carry the emotional weight the user's idea demands (tension, posture, expression, grip, shadow, texture, spatial relationship)
+- Discard or reinterpret any image elements that conflict with or dilute the user's intended feeling
+- The result must feel like the image was SHOT TO ILLUSTRATE the user's idea — not described for what it literally shows
+
+CONCRETE EXAMPLE:
+Image: man holding a slipper, peaceful background
+User text: "Furious revenge"
+WRONG approach: "A man standing in a pleasant room holding a slipper..."
+RIGHT approach: Focus on the white-knuckled grip on the slipper, volcanic rage in his eyes, rigid jaw muscles, the slipper raised like a weapon of reckoning — the background does not exist, only the fury does
 
 ═══════════════════════════════════════
 CREATIVE DEPTH
@@ -367,16 +386,54 @@ router.post("/generate-prompt", async (req, res) => {
   // Build the shared user message string (used by both Gemini text path and Groq)
   let contextNote = "";
   if (hasImages && hasText && type === "video") {
-    contextNote = `\nIMAGE CONTEXT: The user has provided ${images.length} reference image(s). Deeply analyze the image(s) — subject, lighting, color, mood, environment, composition — and COMBINE that visual intelligence with the user's text idea. Since this is a VIDEO PROMPT, you MUST translate the still image into motion: describe specific camera movements (cinematic pan, dolly push-in, orbital crane, FPV dive), motion effects (slow-motion particles, hyperlapse, volumetric fog drift, parallax layers), and how elements in the scene would animate or move.`;
+    contextNote = `
+SYNERGISTIC MULTI-MODAL ANALYSIS — VIDEO:
+The user has provided ${images.length} image(s) AND a text idea. Apply the SOUL/BODY fusion rule:
+
+SOUL (dominant intent) = the user's text idea below. This is the creative director's vision. Every element you select from the image must serve this idea.
+BODY (raw visual material) = the image(s). Mine them for specific details — posture, muscle tension, grip, expression, texture, shadow angle, spatial energy — but ONLY the details that AMPLIFY the user's text intent. Ignore or reinterpret anything that conflicts.
+
+RESULT REQUIREMENT: The prompt must feel like the image was STAGED to illustrate the user's exact idea.
+
+VIDEO LAYER: Translate the still into pure motion — camera movement (dolly push-in, FPV dive, orbital crane, whip pan), motion effects (slow-motion, volumetric fog drift, parallax, particle systems), and the kinetic energy that matches the user's intended emotion.`;
   } else if (hasImages && hasText) {
-    contextNote = `\nIMAGE CONTEXT: The user has provided ${images.length} reference image(s). Deeply analyze the image(s) — subject, lighting, color, mood, environment, composition — and COMBINE that visual intelligence with the user's text idea below to create the most accurate, richly detailed prompt possible.`;
+    contextNote = `
+SYNERGISTIC MULTI-MODAL ANALYSIS — PHOTO:
+The user has provided ${images.length} image(s) AND a text idea. Apply the SOUL/BODY fusion rule:
+
+SOUL (dominant intent) = the user's text idea below. This is the creative director's vision. Every element you extract from the image must serve this idea.
+BODY (raw visual material) = the image(s). Mine them for specific visual details — posture, expression, grip, muscle tension, gaze direction, light on skin, shadow depth, texture, spatial composition — but ONLY the details that AMPLIFY the user's text intent. Ignore or reinterpret anything that contradicts the intended feeling.
+
+RESULT REQUIREMENT: The output prompt must feel like the image was SHOT specifically to illustrate the user's idea. Not a description of what the image shows — a vision of what the user's idea BECOMES through the image's raw material.
+
+FUSION EXAMPLE (for reference only):
+• Image: man holding a slipper, neutral background | User idea: "Furious revenge"
+• Extract: white-knuckled grip, rigid jaw, fire in the eyes, slipper raised like a weapon — the fury, not the room
+• Ignore: peaceful background, casual posture elements, any visual calm that conflicts with the rage`;
   } else if (hasImages && type === "video") {
-    contextNote = `\nIMAGE CONTEXT: The user has provided ${images.length} reference image(s) with no text idea. Deeply analyze the image(s) and reconstruct the scene into a world-class cinematic VIDEO prompt. You MUST bring the still image to life with motion: specify exact camera movements (cinematic pan, dolly zoom, orbital crane shot, FPV drone dive), motion effects (slow-motion particles, light ray sweep, depth-of-field rack, atmospheric haze drift), and how every element in the scene moves, transforms, or evolves over the shot duration.`;
+    contextNote = `\nIMAGE CONTEXT (no text idea): The user has provided ${images.length} reference image(s). Deeply analyze and reconstruct into a world-class cinematic VIDEO prompt. Bring the still to life with motion: specify exact camera movements (cinematic pan, dolly zoom, orbital crane, FPV drone dive), motion effects (slow-motion particles, light ray sweep, depth-of-field rack, atmospheric haze drift), and how every element moves, transforms, or evolves over the shot.`;
   } else if (hasImages) {
-    contextNote = `\nIMAGE CONTEXT: The user has provided ${images.length} reference image(s) with no text idea. Deeply analyze the image(s) and reconstruct the scene into a world-class cinematic prompt capturing its exact essence.`;
+    contextNote = `\nIMAGE CONTEXT (no text idea): The user has provided ${images.length} reference image(s). Deeply analyze and reconstruct the scene into a world-class cinematic prompt capturing its exact emotional and visual essence.`;
   }
 
-  const userMessage = `RAW USER IDEA (may be in any language, may be from voice): "${userInput || "Generate from the reference image(s)"}"${contextNote}
+  const hasImageAndText = hasImages && hasText;
+  const userMessage = hasImageAndText
+    ? `═══ SOUL (DOMINANT USER INTENT — THIS CONTROLS EVERYTHING) ═══
+"${userInput}"
+
+═══ BODY (VISUAL MATERIAL — USE ONLY TO SERVE THE SOUL ABOVE) ═══
+${contextNote}
+${styles.length > 0 ? `\nAPPLY THESE STYLES (weave organically, do not list): ${styles.join(", ")}` : ""}
+${moods.length > 0 ? `\nAPPLY THESE MOODS (weave organically, do not list): ${moods.join(", ")}` : ""}
+TARGET MEDIUM: ${type === "video" ? "VIDEO PROMPT — include camera movement, frame rate, aspect ratio, color science, director reference" : "PHOTO / IMAGE PROMPT — include camera, lens, aperture, lighting, color grade, photographer reference"}
+
+TASK: Produce a world-class, production-level ${type} prompt that is the perfect synergistic fusion of the SOUL (user's text intent) and BODY (image's raw visual material). The SOUL's intent must be unmistakably felt in every sentence. The image's specific details serve it — never overshadow it.
+- English only, one flowing paragraph, no labels, no preamble
+- Open with the most powerful element — never with "A photo of" or "An image of"
+- Close with appropriate quality tags
+
+Generate now:`
+    : `RAW USER IDEA (may be in any language, may be from voice): "${userInput || "Generate from the reference image(s)"}"${contextNote}
 ${styles.length > 0 ? `\nAPPLY THESE STYLES (weave organically, do not list): ${styles.join(", ")}` : ""}
 ${moods.length > 0 ? `\nAPPLY THESE MOODS (weave organically, do not list): ${moods.join(", ")}` : ""}
 \nTARGET MEDIUM: ${type === "video" ? "VIDEO PROMPT — include camera movement, frame rate, aspect ratio, color science, director reference" : "PHOTO / IMAGE PROMPT — include camera, lens, aperture, lighting, color grade, photographer reference"}
