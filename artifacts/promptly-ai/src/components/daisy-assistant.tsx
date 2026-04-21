@@ -1,127 +1,156 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, Mic, MicOff, Volume2, VolumeX, Trash2 } from "lucide-react";
+import { X, Send, Mic, MicOff, Volume2, VolumeX, Trash2, Copy, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+// ── Types ─────────────────────────────────────────────────────────────────────
 interface Message {
   id: string;
   role: "user" | "daisy";
-  text: string;
+  text: string;        // full raw text
+  conv: string;        // conversation part (before ✦ PROMPT)
+  prompt: string;      // extracted English prompt (after ✦ PROMPT), or ""
   ts: number;
 }
 
+interface HistoryEntry {
+  role: "user" | "model";
+  text: string;
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const PROMPT_MARKER = "✦ PROMPT";
+
 const DAISY_GREETING =
-  "Hi, I'm Daisy. I'm here to help you craft precise, powerful AI prompts — in any language. What are you creating today?";
+  "Hi, I'm Daisy. Tell me any idea — in any language — and I'll turn it into a powerful AI prompt for you. What are we creating today?";
 
 function uid() {
   return Math.random().toString(36).slice(2);
 }
 
-// ── Language detection from Unicode script ────────────────────────────────────
+// ── Parse Daisy's response into conversation + prompt sections ────────────────
+function parseReply(raw: string): { conv: string; prompt: string } {
+  const idx = raw.indexOf(PROMPT_MARKER);
+  if (idx === -1) return { conv: raw.trim(), prompt: "" };
+  const conv = raw.slice(0, idx).trim();
+  const prompt = raw.slice(idx + PROMPT_MARKER.length).trim().replace(/^[-–—\s]+/, "").trim();
+  return { conv, prompt };
+}
+
+function makeMessage(role: "user" | "daisy", text: string): Message {
+  const { conv, prompt } = role === "daisy" ? parseReply(text) : { conv: text, prompt: "" };
+  return { id: uid(), role, text, conv, prompt, ts: Date.now() };
+}
+
+// ── Language detection (Unicode script ranges) ────────────────────────────────
 function detectLang(text: string): string {
   const counts: Record<string, number> = {};
   for (const ch of text) {
     const cp = ch.codePointAt(0) ?? 0;
-    if (cp >= 0x0d00 && cp <= 0x0d7f) counts["ml"] = (counts["ml"] ?? 0) + 1;        // Malayalam
-    else if (cp >= 0x0900 && cp <= 0x097f) counts["hi"] = (counts["hi"] ?? 0) + 1;   // Devanagari
-    else if (cp >= 0x0600 && cp <= 0x06ff) counts["ar"] = (counts["ar"] ?? 0) + 1;   // Arabic
-    else if (cp >= 0x0b80 && cp <= 0x0bff) counts["ta"] = (counts["ta"] ?? 0) + 1;   // Tamil
-    else if (cp >= 0x0c00 && cp <= 0x0c7f) counts["te"] = (counts["te"] ?? 0) + 1;   // Telugu
-    else if (cp >= 0x0a00 && cp <= 0x0a7f) counts["pa"] = (counts["pa"] ?? 0) + 1;   // Punjabi/Gurmukhi
-    else if (cp >= 0x4e00 && cp <= 0x9fff) counts["zh"] = (counts["zh"] ?? 0) + 1;   // Chinese
-    else if (cp >= 0xac00 && cp <= 0xd7af) counts["ko"] = (counts["ko"] ?? 0) + 1;   // Korean
+    if (cp >= 0x0d00 && cp <= 0x0d7f) counts.ml = (counts.ml ?? 0) + 1;   // Malayalam
+    else if (cp >= 0x0900 && cp <= 0x097f) counts.hi = (counts.hi ?? 0) + 1; // Hindi/Devanagari
+    else if (cp >= 0x0600 && cp <= 0x06ff) counts.ar = (counts.ar ?? 0) + 1; // Arabic
+    else if (cp >= 0x0b80 && cp <= 0x0bff) counts.ta = (counts.ta ?? 0) + 1; // Tamil
+    else if (cp >= 0x0c00 && cp <= 0x0c7f) counts.te = (counts.te ?? 0) + 1; // Telugu
+    else if (cp >= 0x0c80 && cp <= 0x0cff) counts.kn = (counts.kn ?? 0) + 1; // Kannada
+    else if (cp >= 0x0a00 && cp <= 0x0a7f) counts.pa = (counts.pa ?? 0) + 1; // Punjabi
+    else if (cp >= 0x4e00 && cp <= 0x9fff) counts.zh = (counts.zh ?? 0) + 1; // Chinese
+    else if (cp >= 0xac00 && cp <= 0xd7af) counts.ko = (counts.ko ?? 0) + 1; // Korean
     else if ((cp >= 0x3040 && cp <= 0x309f) || (cp >= 0x30a0 && cp <= 0x30ff))
-      counts["ja"] = (counts["ja"] ?? 0) + 1;                                          // Japanese
+      counts.ja = (counts.ja ?? 0) + 1; // Japanese
   }
-
-  // Find the most-represented non-Latin script
-  let topLang = "en";
-  let topCount = 3; // need at least 3 chars to declare a language
-  for (const [lang, count] of Object.entries(counts)) {
-    if (count > topCount) { topCount = count; topLang = lang; }
+  let top = "en"; let topN = 3;
+  for (const [lang, n] of Object.entries(counts)) {
+    if (n > topN) { top = lang; topN = n; }
   }
-  return topLang;
+  return top;
 }
 
-// ── Voice synthesis ───────────────────────────────────────────────────────────
-const LANG_LOCALE_MAP: Record<string, string> = {
+// ── BCP-47 locale map ─────────────────────────────────────────────────────────
+const LOCALE: Record<string, string> = {
   ml: "ml-IN", hi: "hi-IN", ar: "ar-SA", ta: "ta-IN", te: "te-IN",
-  pa: "pa-IN", zh: "zh-CN", ko: "ko-KR", ja: "ja-JP",
-  fr: "fr-FR", es: "es-ES", de: "de-DE", pt: "pt-BR",
+  kn: "kn-IN", pa: "pa-IN", zh: "zh-CN", ko: "ko-KR", ja: "ja-JP",
+  fr: "fr-FR", es: "es-ES", de: "de-DE", pt: "pt-BR", en: "en-US",
 };
 
-// Preferred English voice names (warm/clear female voices)
-const EN_PREFERRED = [
-  "Google UK English Female", "Samantha", "Karen",
-  "Moira", "Tessa", "Victoria", "Fiona", "Allison", "Ava",
-  "Microsoft Hazel", "Microsoft Zira",
+// Preferred English female voice names
+const EN_VOICES = [
+  "Google UK English Female", "Samantha", "Karen", "Moira",
+  "Tessa", "Victoria", "Fiona", "Allison", "Ava", "Microsoft Hazel", "Microsoft Zira",
 ];
 
 function getBestVoice(lang: string): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices();
+  const voices = window.speechSynthesis?.getVoices() ?? [];
   if (!voices.length) return null;
+  const locale = LOCALE[lang];
 
-  const locale = LANG_LOCALE_MAP[lang] ?? null;
-
-  if (locale) {
-    // 1. Exact locale match, prefer neural/online voices
-    const exact = voices.filter(v => v.lang === locale || v.lang.startsWith(lang));
-    // Prefer Google neural voices (they're online and very natural)
-    const neural = exact.find(v => v.name.startsWith("Google") || v.name.includes("Neural"));
+  if (locale && lang !== "en") {
+    const pool = voices.filter(v => v.lang === locale || v.lang.startsWith(lang));
+    // Prefer Google neural (best quality)
+    const neural = pool.find(v => v.name.startsWith("Google") || v.name.includes("Neural"));
     if (neural) return neural;
-    if (exact.length) return exact[0];
+    if (pool.length) return pool[0];
   }
 
-  if (lang === "en") {
-    for (const name of EN_PREFERRED) {
-      const v = voices.find(v => v.name.includes(name));
-      if (v) return v;
-    }
-    return voices.find(v => v.name.toLowerCase().includes("female")) ?? voices[0];
+  // English / fallback
+  for (const name of EN_VOICES) {
+    const v = voices.find(v => v.name.includes(name));
+    if (v) return v;
   }
-
-  return voices[0] ?? null;
+  return voices.find(v => v.name.toLowerCase().includes("female")) ?? voices[0] ?? null;
 }
 
-function speak(text: string) {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-
-  const lang = detectLang(text);
-  const locale = LANG_LOCALE_MAP[lang] ?? "en-US";
-
+function speakSegment(text: string, lang: string) {
+  if (!window.speechSynthesis || !text.trim()) return;
   const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = locale;            // critical: tells the engine which language
-  utter.rate = lang === "en" ? 0.97 : 1.0;   // near-natural speed
-  utter.pitch = 1.0;              // natural pitch — no artificial lowering
+  utter.lang = LOCALE[lang] ?? "en-US";
+  utter.rate = 1.0;
+  utter.pitch = 1.0;
   utter.volume = 1;
-
   const voice = getBestVoice(lang);
   if (voice) utter.voice = voice;
-
   window.speechSynthesis.speak(utter);
 }
 
-function stopSpeaking() {
-  if (window.speechSynthesis) window.speechSynthesis.cancel();
+// Speak conversation (user's language) then prompt (English) as two queued utterances
+function speakReply(conv: string, prompt: string, convLang: string) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  if (conv) speakSegment(conv, convLang);
+  if (prompt) {
+    // Short verbal bridge before the English prompt
+    const bridge = convLang !== "en"
+      ? new SpeechSynthesisUtterance("Here is your prompt.")
+      : null;
+    if (bridge) {
+      bridge.lang = "en-US";
+      bridge.rate = 1.0;
+      bridge.pitch = 1.0;
+      const enVoice = getBestVoice("en");
+      if (enVoice) bridge.voice = enVoice;
+      window.speechSynthesis.speak(bridge);
+    }
+    speakSegment(prompt, "en");
+  }
 }
 
-// ── Minimalist Daisy dot icon ─────────────────────────────────────────────────
+function stopSpeaking() {
+  window.speechSynthesis?.cancel();
+}
+
+// ── Daisy mark SVG ────────────────────────────────────────────────────────────
 function DaisyMark({ size = 18 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
       {Array.from({ length: 8 }).map((_, i) => {
         const angle = (i * 360) / 8;
         const rad = (angle * Math.PI) / 180;
         const cx = 16 + Math.cos(rad) * 8.5;
         const cy = 16 + Math.sin(rad) * 8.5;
         return (
-          <ellipse
-            key={i}
-            cx={cx} cy={cy} rx="3" ry="4.8"
+          <ellipse key={i} cx={cx} cy={cy} rx="3" ry="4.8"
             transform={`rotate(${angle} ${cx} ${cy})`}
-            fill="white" fillOpacity="0.9"
-          />
+            fill="white" fillOpacity="0.9" />
         );
       })}
       <circle cx="16" cy="16" r="5" fill="#fde68a" />
@@ -135,13 +164,106 @@ function TypingDots() {
   return (
     <div className="flex items-center gap-1 px-3 py-2">
       {[0, 1, 2].map(i => (
-        <motion.span
-          key={i}
-          className="w-1.5 h-1.5 rounded-full bg-white/40"
+        <motion.span key={i} className="w-1.5 h-1.5 rounded-full bg-white/40"
           animate={{ opacity: [0.25, 1, 0.25], y: [0, -3, 0] }}
-          transition={{ duration: 0.9, delay: i * 0.18, repeat: Infinity }}
-        />
+          transition={{ duration: 0.9, delay: i * 0.18, repeat: Infinity }} />
       ))}
+    </div>
+  );
+}
+
+// ── Copyable prompt block ─────────────────────────────────────────────────────
+function PromptBlock({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = () => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+
+  return (
+    <div
+      className="mt-2 rounded-xl overflow-hidden"
+      style={{
+        background: "linear-gradient(135deg, rgba(59,130,246,0.1) 0%, rgba(99,102,241,0.08) 100%)",
+        border: "1px solid rgba(99,102,241,0.25)",
+      }}
+    >
+      {/* Label bar */}
+      <div
+        className="flex items-center justify-between px-3 py-1.5"
+        style={{ borderBottom: "1px solid rgba(99,102,241,0.15)" }}
+      >
+        <span className="text-[9px] font-bold tracking-widest uppercase text-indigo-300/70">
+          ✦ Ready Prompt
+        </span>
+        <button
+          onClick={copy}
+          className="flex items-center gap-1 text-[10px] rounded-md px-2 py-0.5 transition-all"
+          style={{
+            color: copied ? "#86efac" : "rgba(165,180,252,0.7)",
+            background: copied ? "rgba(134,239,172,0.1)" : "rgba(99,102,241,0.1)",
+          }}
+        >
+          {copied
+            ? <><Check className="w-2.5 h-2.5" /> Copied</>
+            : <><Copy className="w-2.5 h-2.5" /> Copy</>}
+        </button>
+      </div>
+      {/* Prompt text */}
+      <p className="px-3 py-2 text-[12px] leading-relaxed text-white/80 font-mono select-text">
+        {text}
+      </p>
+    </div>
+  );
+}
+
+// ── Message bubble ────────────────────────────────────────────────────────────
+function MessageBubble({ msg }: { msg: Message }) {
+  if (msg.role === "user") {
+    return (
+      <div className="flex justify-end">
+        <div
+          className="max-w-[84%] rounded-xl rounded-tr-sm px-3 py-2 text-[13px] leading-relaxed text-white"
+          style={{
+            background: "linear-gradient(135deg, #1e40af, #1e3a8a)",
+            border: "1px solid rgba(59,130,246,0.25)",
+          }}
+        >
+          {msg.text}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex justify-start gap-1.5">
+      <div
+        className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
+        style={{
+          background: "radial-gradient(circle, rgba(255,255,255,0.1), rgba(255,255,255,0.03))",
+          boxShadow: "0 0 6px rgba(255,255,255,0.15)",
+          border: "1px solid rgba(255,255,255,0.12)",
+        }}
+      >
+        <DaisyMark size={11} />
+      </div>
+      <div className="flex-1 min-w-0">
+        {msg.conv && (
+          <div
+            className="rounded-xl rounded-tl-sm px-3 py-2 text-[13px] leading-relaxed text-white/85"
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              border: "1px solid rgba(255,255,255,0.06)",
+            }}
+          >
+            {msg.conv}
+          </div>
+        )}
+        {msg.prompt && <PromptBlock text={msg.prompt} />}
+      </div>
     </div>
   );
 }
@@ -150,7 +272,7 @@ function TypingDots() {
 export function DaisyAssistant() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { id: uid(), role: "daisy", text: DAISY_GREETING, ts: Date.now() },
+    makeMessage("daisy", DAISY_GREETING),
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -158,6 +280,8 @@ export function DaisyAssistant() {
   const [isListening, setIsListening] = useState(false);
   const [hasNewMessage, setHasNewMessage] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  // Track the language being used in this conversation (for mic + voice)
+  const [convLang, setConvLang] = useState<string>("en");
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -178,46 +302,72 @@ export function DaisyAssistant() {
     }
   }, [isOpen]);
 
-  // Pre-load voices (some browsers load them lazily)
+  // Pre-load TTS voices
   useEffect(() => {
     if (!window.speechSynthesis) return;
     window.speechSynthesis.getVoices();
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
   }, []);
 
+  // Build history for multi-turn context (last 12 turns)
+  const buildHistory = useCallback((msgs: Message[]): HistoryEntry[] => {
+    return msgs
+      .filter(m => m.role === "user" || m.role === "daisy")
+      .slice(-12)
+      .map(m => ({
+        role: m.role === "daisy" ? "model" : "user",
+        text: m.text,
+      }));
+  }, []);
+
   const sendMessage = useCallback(async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isLoading) return;
 
+    // Detect language from the user's message to update convLang
+    const detected = detectLang(trimmed);
+    if (detected !== "en") setConvLang(detected);
+
     setShowClearConfirm(false);
-    const userMsg: Message = { id: uid(), role: "user", text: trimmed, ts: Date.now() };
-    setMessages(prev => [...prev, userMsg]);
+    const userMsg = makeMessage("user", trimmed);
+
+    setMessages(prev => {
+      const updated = [...prev, userMsg];
+      return updated;
+    });
     setInput("");
     setIsLoading(true);
 
     try {
+      const currentMessages = [...messages, userMsg];
+      const history = buildHistory(currentMessages.slice(0, -1)); // exclude latest user msg
+
       const res = await fetch("/api/daisy/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: trimmed }),
+        body: JSON.stringify({ message: trimmed, history }),
       });
 
       const data = await res.json() as { reply?: string; error?: string };
-      const reply = data.reply ?? "I'm having a little trouble right now — please try again in a moment.";
+      const replyText = data.reply ?? "I'm having a little trouble right now — please try again.";
 
-      const daisyMsg: Message = { id: uid(), role: "daisy", text: reply, ts: Date.now() };
+      const daisyMsg = makeMessage("daisy", replyText);
       setMessages(prev => [...prev, daisyMsg]);
 
       if (!isOpen) setHasNewMessage(true);
-      if (voiceEnabled) speak(reply);
+      if (voiceEnabled) {
+        const activeLang = detected !== "en" ? detected : convLang;
+        speakReply(daisyMsg.conv, daisyMsg.prompt, activeLang);
+      }
     } catch {
       const fallback = "Connection lost for a moment. Please try again.";
-      setMessages(prev => [...prev, { id: uid(), role: "daisy", text: fallback, ts: Date.now() }]);
-      if (voiceEnabled) speak(fallback);
+      const errMsg = makeMessage("daisy", fallback);
+      setMessages(prev => [...prev, errMsg]);
+      if (voiceEnabled) speakSegment(fallback, convLang);
     } finally {
       setIsLoading(false);
     }
-  }, [isLoading, isOpen, voiceEnabled]);
+  }, [isLoading, isOpen, voiceEnabled, messages, convLang, buildHistory]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -229,8 +379,9 @@ export function DaisyAssistant() {
   const clearChat = () => {
     if (!showClearConfirm) { setShowClearConfirm(true); return; }
     stopSpeaking();
-    setMessages([{ id: uid(), role: "daisy", text: DAISY_GREETING, ts: Date.now() }]);
+    setMessages([makeMessage("daisy", DAISY_GREETING)]);
     setInput("");
+    setConvLang("en");
     setShowClearConfirm(false);
   };
 
@@ -254,7 +405,8 @@ export function DaisyAssistant() {
     const rec = new SpeechRecognitionAPI() as any;
     rec.continuous = false;
     rec.interimResults = false;
-    rec.lang = navigator.language || "en-US";
+    // Use conversation language for mic — if we've detected a non-English language, use it
+    rec.lang = LOCALE[convLang] ?? navigator.language ?? "en-US";
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     rec.onresult = (e: any) => {
@@ -279,7 +431,7 @@ export function DaisyAssistant() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 420, damping: 36 }}
-            className="fixed bottom-[4.5rem] right-4 sm:right-5 z-50 w-[calc(100vw-2rem)] max-w-[340px] flex flex-col rounded-2xl overflow-hidden"
+            className="fixed bottom-[4.5rem] right-4 sm:right-5 z-50 w-[calc(100vw-2rem)] max-w-[360px] flex flex-col rounded-2xl overflow-hidden"
             style={{
               background: "linear-gradient(160deg, #08101f 0%, #050c18 100%)",
               border: "1px solid rgba(255,255,255,0.08)",
@@ -304,17 +456,18 @@ export function DaisyAssistant() {
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-white/90 leading-none tracking-wide">Daisy</p>
-                  <p className="text-[9px] text-white/35 mt-0.5 tracking-wider uppercase">AI Prompt Assistant</p>
+                  <p className="text-[9px] text-white/35 mt-0.5 tracking-wider uppercase">
+                    {convLang !== "en" ? `${LOCALE[convLang] ?? ""}  ·  ` : ""}AI Prompt Assistant
+                  </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-1">
-                {/* Clear Chat — tap once to show confirm, tap again to confirm */}
                 <motion.button
                   onClick={clearChat}
                   title="Clear conversation"
                   animate={{ color: showClearConfirm ? "#f87171" : "rgba(255,255,255,0.3)" }}
-                  className="h-7 flex items-center gap-1 px-1.5 rounded-lg hover:bg-white/5 transition-all text-white/30 hover:text-white/60"
+                  className="h-7 flex items-center gap-1 px-1.5 rounded-lg hover:bg-white/5 transition-all"
                 >
                   <Trash2 className="w-3 h-3" />
                   <AnimatePresence>
@@ -349,45 +502,18 @@ export function DaisyAssistant() {
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 min-h-[260px] max-h-[320px]"
-              style={{ scrollbarWidth: "none" }}>
+            <div
+              className="flex-1 overflow-y-auto px-3 py-3 space-y-3 min-h-[280px] max-h-[380px]"
+              style={{ scrollbarWidth: "none" }}
+            >
               {messages.map(msg => (
-                <div
-                  key={msg.id}
-                  className={cn("flex", msg.role === "user" ? "justify-end" : "justify-start")}
-                >
-                  {msg.role === "daisy" && (
-                    <div
-                      className="w-5 h-5 rounded-full flex items-center justify-center mr-1.5 mt-0.5 shrink-0"
-                      style={{
-                        background: "radial-gradient(circle, rgba(255,255,255,0.1), rgba(255,255,255,0.03))",
-                        boxShadow: "0 0 6px rgba(255,255,255,0.15)",
-                        border: "1px solid rgba(255,255,255,0.12)",
-                      }}
-                    >
-                      <DaisyMark size={11} />
-                    </div>
-                  )}
-                  <div
-                    className={cn(
-                      "max-w-[84%] rounded-xl px-3 py-2 text-[13px] leading-relaxed",
-                      msg.role === "user" ? "rounded-tr-sm text-white" : "rounded-tl-sm text-white/85"
-                    )}
-                    style={
-                      msg.role === "user"
-                        ? { background: "linear-gradient(135deg, #1e40af, #1e3a8a)", border: "1px solid rgba(59,130,246,0.25)" }
-                        : { background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }
-                    }
-                  >
-                    {msg.text}
-                  </div>
-                </div>
+                <MessageBubble key={msg.id} msg={msg} />
               ))}
 
               {isLoading && (
-                <div className="flex justify-start">
+                <div className="flex justify-start gap-1.5">
                   <div
-                    className="w-5 h-5 rounded-full flex items-center justify-center mr-1.5 mt-0.5 shrink-0"
+                    className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
                     style={{
                       background: "radial-gradient(circle, rgba(255,255,255,0.1), rgba(255,255,255,0.03))",
                       boxShadow: "0 0 6px rgba(255,255,255,0.15)",
@@ -421,7 +547,7 @@ export function DaisyAssistant() {
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Ask Daisy anything…"
+                  placeholder="Type or speak in any language…"
                   rows={1}
                   className="flex-1 bg-transparent text-[13px] text-white placeholder:text-white/22 resize-none outline-none leading-relaxed max-h-24 overflow-y-auto"
                   style={{ scrollbarWidth: "none" }}
@@ -429,7 +555,7 @@ export function DaisyAssistant() {
                 <div className="flex items-center gap-1 shrink-0 pb-0.5">
                   <button
                     onClick={toggleMic}
-                    title={isListening ? "Stop" : "Speak"}
+                    title={isListening ? "Stop listening" : `Speak in ${LOCALE[convLang] ?? "any language"}`}
                     className={cn(
                       "w-6 h-6 flex items-center justify-center rounded-lg transition-all",
                       isListening
@@ -444,9 +570,7 @@ export function DaisyAssistant() {
                     disabled={!input.trim() || isLoading}
                     className="w-6 h-6 flex items-center justify-center rounded-lg transition-all disabled:opacity-25"
                     style={{
-                      background: input.trim() && !isLoading
-                        ? "rgba(255,255,255,0.15)"
-                        : "transparent",
+                      background: input.trim() && !isLoading ? "rgba(255,255,255,0.15)" : "transparent",
                     }}
                   >
                     <Send className="w-3 h-3 text-white" />
@@ -461,7 +585,7 @@ export function DaisyAssistant() {
         )}
       </AnimatePresence>
 
-      {/* ── Floating trigger — minimalist ───────────────────────────────────── */}
+      {/* ── Floating trigger ─────────────────────────────────────────────────── */}
       <motion.button
         onClick={() => setIsOpen(o => !o)}
         whileHover={{ scale: 1.1 }}
@@ -478,24 +602,17 @@ export function DaisyAssistant() {
         }}
         aria-label="Open Daisy AI Assistant"
       >
-        {/* Subtle pulse — only when closed */}
         {!isOpen && (
           <motion.span
             className="absolute inset-0 rounded-full pointer-events-none"
-            animate={{
-              boxShadow: [
-                "0 0 0 0px rgba(255,255,255,0.12)",
-                "0 0 0 8px rgba(255,255,255,0)",
-              ],
-            }}
+            animate={{ boxShadow: ["0 0 0 0px rgba(255,255,255,0.12)", "0 0 0 8px rgba(255,255,255,0)"] }}
             transition={{ duration: 2.8, repeat: Infinity, ease: "easeOut" }}
           />
         )}
 
         <AnimatePresence mode="wait">
           {isOpen ? (
-            <motion.span
-              key="close"
+            <motion.span key="close"
               initial={{ opacity: 0, rotate: -30, scale: 0.7 }}
               animate={{ opacity: 1, rotate: 0, scale: 1 }}
               exit={{ opacity: 0, rotate: 30, scale: 0.7 }}
@@ -504,8 +621,7 @@ export function DaisyAssistant() {
               <X className="w-4 h-4 text-white/80" />
             </motion.span>
           ) : (
-            <motion.span
-              key="mark"
+            <motion.span key="mark"
               initial={{ opacity: 0, scale: 0.75 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.75 }}
@@ -516,13 +632,10 @@ export function DaisyAssistant() {
           )}
         </AnimatePresence>
 
-        {/* Unread dot */}
         <AnimatePresence>
           {hasNewMessage && !isOpen && (
             <motion.span
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0 }}
+              initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
               className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-rose-400 border-[1.5px] border-[#050c18]"
             />
           )}
